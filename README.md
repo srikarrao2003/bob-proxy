@@ -39,6 +39,7 @@ The installer prepares everything in one pass:
 - installs `config/opencode.providers.jsonc` as `~/.config/opencode/opencode.jsonc`,
   merging it with any existing config and backing that config up first,
 - installs the remote SSH plugin (`plugins/remote.ts`) to `~/.config/opencode/plugins/`,
+- installs the context-prune plugin (`plugins/prune-context.ts`) to the same directory,
 - installs the remote SSH agent (`config/agent/remote.md`) to `~/.config/opencode/agent/`.
 
 Useful flags:
@@ -145,6 +146,29 @@ ses_def9b1021ffexQwErTyUiOpAs premium     8      22    51200    30716     840 $0
 ```
 
 Use `npm run usage ses_…` to see every request in one session.
+
+## Reducing repeated context
+
+OpenCode sends conversation history with each model request. The
+`prune-context.ts` plugin trims older tool results, reasoning, and attachments
+for Bob requests, reducing the amount of old content re-sent as a session grows.
+It works on a request-local copy, so the session history itself is not
+permanently rewritten. Recent non-tool content remains intact; older tool
+results are shortened more aggressively, while all tool results are capped.
+
+This does not change the configured model context or output limits (200,000 and
+64,000 tokens), nor does it change the proxy's usage records: those continue to
+show the actual tokens Bob reports for each request.
+
+| Variable | Default | Meaning |
+|---|---:|---|
+| `BOB_PRUNE_KEEP_MESSAGES` | `10` | Trailing messages exempt from old-history pruning |
+| `BOB_PRUNE_OLD_TOOL_CHARS` | `2000` | Max size for older tool results |
+| `BOB_PRUNE_TOOL_CHARS` | `30000` | Max size for any tool result |
+| `BOB_PRUNE_DROP_REASONING` | `1` | Drop reasoning from older assistant messages |
+| `BOB_PRUNE_DROP_MEDIA` | `1` | Replace older attachments with a text note |
+| `BOB_PRUNE_DEBUG` | `0` | Log content-size changes per request |
+| `BOB_PRUNE_PROVIDER` | `bob` | Provider ID the plugin applies to |
 
 ## Routes
 

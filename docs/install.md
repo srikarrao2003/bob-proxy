@@ -16,7 +16,7 @@ That single command prepares everything described below. It is safe to re-run.
 | Checks `opencode` | Warns if OpenCode is not on `PATH` |
 | Prepares MCP servers | Probes `context7` and `deepwiki`, pre-installs `sequential-thinking` |
 | Installs config | Writes/merges `~/.config/opencode/opencode.jsonc` |
-| Installs plugin | Copies `plugins/remote.ts` to `~/.config/opencode/plugins/` |
+| Installs plugins | Copies `plugins/remote.ts` and `plugins/prune-context.ts` to `~/.config/opencode/plugins/` |
 | Installs agent | Copies `config/agent/remote.md` to `~/.config/opencode/agent/` |
 
 Existing config is backed up to `opencode.jsonc.bak-bob-<timestamp>` before it is
@@ -134,6 +134,20 @@ The proxy records per-request token usage and Bob credits to:
 | `npm run usage ses_...` | One session, request-by-request |
 | `opencode stats --days 1 --models --cost --json` | Real cost for `bob/premium` |
 | `opencode session export <id>` | OpenCode's native session export (tokens + cost) |
+
+### Reducing repeated context
+
+The installer also installs `plugins/prune-context.ts`. For Bob requests, it
+trims older tool results and removes older reasoning and attachments from a
+request-local copy of the message history. It does not permanently rewrite the
+session or change the configured model limits (200,000 context / 64,000 output
+tokens). The usage tracker continues to report the actual tokens returned by
+Bob for each request.
+
+The plugin can be tuned with `BOB_PRUNE_KEEP_MESSAGES`,
+`BOB_PRUNE_OLD_TOOL_CHARS`, `BOB_PRUNE_TOOL_CHARS`,
+`BOB_PRUNE_DROP_REASONING`, `BOB_PRUNE_DROP_MEDIA`, `BOB_PRUNE_DEBUG`, and
+`BOB_PRUNE_PROVIDER`. Defaults and behavior are documented in the README.
 
 ## 7. Stop the proxy
 

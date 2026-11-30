@@ -8,7 +8,7 @@
  *      (context7, deepwiki, sequential-thinking),
  *   3. installs config/opencode.providers.jsonc as
  *      ~/.config/opencode/opencode.jsonc (merged with any existing config),
- *   4. installs the remote SSH plugin and its agent.
+ *   4. installs the remote SSH and context-prune plugins and their agent.
  *
  * Usage:
  *   ./install.sh                 # merge with existing config, back it up
@@ -32,6 +32,8 @@ const TEMPLATE = path.join(REPO, "config", "opencode.providers.jsonc")
 const TARGET = path.join(CONFIG_DIR, "opencode.jsonc")
 const PLUGIN_SRC = path.join(REPO, "plugins", "remote.ts")
 const PLUGIN_DEST = path.join(CONFIG_DIR, "plugins", "remote.ts")
+const PRUNE_SRC = path.join(REPO, "plugins", "prune-context.ts")
+const PRUNE_DEST = path.join(CONFIG_DIR, "plugins", "prune-context.ts")
 const AGENT_SRC = path.join(REPO, "config", "agent", "remote.md")
 const AGENT_DEST = path.join(CONFIG_DIR, "agent", "remote.md")
 
@@ -430,6 +432,7 @@ Options:
 Installs:
   ~/.config/opencode/opencode.jsonc          config + bob provider + MCP servers
   ~/.config/opencode/plugins/remote.ts       remote SSH plugin
+  ~/.config/opencode/plugins/prune-context.ts per-request context pruning
   ~/.config/opencode/agent/remote.md         remote SSH agent
 
 Environment:
@@ -463,6 +466,7 @@ Environment:
 
   log()
   installFile(PLUGIN_SRC, PLUGIN_DEST, "remote SSH plugin")
+  installFile(PRUNE_SRC, PRUNE_DEST, "context prune plugin")
   installFile(AGENT_SRC, AGENT_DEST, "remote SSH agent")
 
   log()
