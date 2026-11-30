@@ -1,0 +1,92 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "ask" },
+    { "action": "glob", "resource": "*", "effect": "allow" },
+    { "action": "grep", "resource": "*", "effect": "allow" },
+    { "action": "skill", "resource": "*", "effect": "allow" },
+    { "action": "question", "resource": "*", "effect": "allow" },
+    { "action": "subagent", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "pwd *", "effect": "allow" },
+    { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch *", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "ask" },
+    { "action": "read", "resource": "*.env.*", "effect": "ask" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" }
+  ],
+  // Bob bills every re-sent token at full rate and has a 200k window. Compact
+  // well before the window fills so each request stays small.
+  "compaction": {
+    "auto": true,
+    "background": false,
+    "keep": { "tokens": 10000 },
+    "buffer": "75%"
+  },
+  // Keep individual tool results from dominating every later request.
+  "tool_output": {
+    "max_lines": 500,
+    "max_bytes": 20000
+  },
+  "mcp": {
+    "servers": {
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp"
+      },
+      "deepwiki": {
+        "type": "remote",
+        "url": "https://mcp.deepwiki.com/mcp"
+      },
+      "sequential-thinking": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@modelcontextprotocol/server-sequential-thinking"
+        ]
+      }
+    }
+  },
+  "providers": {
+    "bob": {
+      "name": "IBM Bob",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "env": ["BOB_BRIDGE_KEY"],
+      "settings": {
+        "baseURL": "http://127.0.0.1:8787/v1",
+        "timeout": 300000,
+        "headerTimeout": 300000,
+        "chunkTimeout": false,
+        "compaction": {
+          "type": "summary"
+        }
+      },
+      "models": {
+        "premium": {
+          "name": "Bob Premium",
+          "family": "bob",
+          "capabilities": {
+            "tools": true,
+            "input": ["text", "image"],
+            "output": ["text"]
+          },
+          "limit": {
+            "context": 200000,
+            "output": 64000
+          },
+          "cost": {
+            "input": 2,
+            "output": 2,
+            "cache": { "read": 2, "write": 2 }
+          }
+        }
+      }
+    }
+  }
+}
