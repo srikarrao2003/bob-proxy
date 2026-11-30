@@ -135,22 +135,6 @@ The proxy records per-request token usage and Bob credits to:
 | `opencode stats --days 1 --models --cost --json` | Real cost for `bob/premium` |
 | `opencode session export <id>` | OpenCode's native session export (tokens + cost) |
 
-### Reducing token usage
-
-Every model call re-sends the full session, so long sessions accumulate tokens
-on every step. The installer enables two mitigations:
-
-- `compaction` in `opencode.jsonc` compacts at ~50k tokens instead of the
-  default ~170k, and `tool_output` caps individual tool results at 500 lines /
-  20 KB.
-- `plugins/prune-context.ts` registers a `session.hook("context")` that stubs
-  old tool results, drops old reasoning, and replaces old attachments just
-  before each request. It never changes the stored session and only applies to
-  the `bob` provider.
-
-Tune the plugin with `BOB_PRUNE_*` environment variables on the OpenCode
-server; see the README table.
-
 ## 7. Stop the proxy
 
 ```bash

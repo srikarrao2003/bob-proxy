@@ -20,19 +20,6 @@
     { "action": "read", "resource": "*.env.*", "effect": "ask" },
     { "action": "read", "resource": "*.env.example", "effect": "allow" }
   ],
-  // Bob bills every re-sent token at full rate and has a 200k window. Compact
-  // well before the window fills so each request stays small.
-  "compaction": {
-    "auto": true,
-    "background": false,
-    "keep": { "tokens": 10000 },
-    "buffer": "75%"
-  },
-  // Keep individual tool results from dominating every later request.
-  "tool_output": {
-    "max_lines": 500,
-    "max_bytes": 20000
-  },
   "mcp": {
     "servers": {
       "context7": {
@@ -63,7 +50,6 @@
         "timeout": 300000,
         "headerTimeout": 300000,
         "chunkTimeout": false,
-        "compaction": {
           "type": "summary"
         }
       },

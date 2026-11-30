@@ -146,62 +146,6 @@ ses_def9b1021ffexQwErTyUiOpAs premium     8      22    51200    30716     840 $0
 
 Use `npm run usage ses_…` to see every request in one session.
 
-## Reducing token usage
-
-Chat-completions is stateless: every model call re-sends the system prompt, the
-tool schemas, and the entire message history. In an agent loop that means the
-same growing prompt is billed on every step, so a long session costs far more
-than its final context size suggests. Prompt caching does not change that —
-Bob charges cached input at the same rate, and the token count is unchanged.
-
-The bridge ships two mitigations:
-
-**1. Compact earlier and cap tool output** (in `opencode.providers.jsonc`):
-
-```jsonc
-"compaction": {
-  "auto": true,
-  "background": false,       // don't pay for summaries that may never be used
-  "keep": { "tokens": 10000 },
-  "buffer": "75%"            // compact at ~50k on a 200k window, not ~170k
-},
-"tool_output": {
-  "max_lines": 500,          // default is 2000
-  "max_bytes": 20000         // default is 51200
-}
-```
-
-**2. Prune each outgoing request** (`plugins/prune-context.ts`). This plugin
-registers OpenCode's `session.hook("context")`, which runs immediately before
-every model call. It rewrites only the outgoing request, never the stored
-session:
-
-- tool results older than the last 10 messages are replaced with a short stub,
-- old reasoning parts are dropped,
-- old images/attachments are replaced with a text note,
-- every tool result is capped at 30k chars.
-
-It applies only to the `bob` provider. Tune it with environment variables on
-the OpenCode server:
-
-| Variable | Default | Meaning |
-|---|---|---|
-| `BOB_PRUNE_KEEP_MESSAGES` | `10` | Trailing messages kept intact |
-| `BOB_PRUNE_OLD_TOOL_CHARS` | `2000` | Max chars for older tool results |
-| `BOB_PRUNE_TOOL_CHARS` | `30000` | Max chars for any tool result |
-| `BOB_PRUNE_DROP_REASONING` | `1` | Drop old reasoning parts |
-| `BOB_PRUNE_DROP_MEDIA` | `1` | Replace old attachments with text |
-| `BOB_PRUNE_DEBUG` | `0` | Log per-request savings to stderr |
-
-Other ways to keep requests small:
-
-- remove MCP servers you do not use (their tool schemas are in every request),
-- use subagents for file-heavy exploration; only the summary returns to the
-  parent session,
-- use `execute` (Code Mode) to combine tool calls and keep intermediate
-  results out of the transcript,
-- start a new session per task, or compact manually before a large task.
-
 ## Routes
 
 | Route | Behaviour |
