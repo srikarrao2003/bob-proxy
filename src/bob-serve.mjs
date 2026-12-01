@@ -24,12 +24,12 @@ import { USAGE_FILE, readUsage, recordUsage, summarize } from "./usage.mjs"
 
 const VERSION = "2.1.0"
 
-const HOST = process.env.BOB_BRIDGE_HOST ?? "127.0.0.1"
-const PORT = Number(process.env.BOB_BRIDGE_PORT ?? "8787")
+const HOST = process.env.BOB_PROXY_HOST ?? "127.0.0.1"
+const PORT = Number(process.env.BOB_PROXY_PORT ?? "8787")
 const GATEWAY = (process.env.BOB_GATEWAY_URL ?? "https://api.us-east.bob.ibm.com").replace(/\/+$/, "")
 const API_KEY = process.env.BOB_API_KEY || process.env.BOBSHELL_API_KEY || ""
-const LOCAL_KEY = process.env.BOB_BRIDGE_KEY || ""
-const USER_AGENT = `bob-opencode-bridge/${VERSION}`
+const LOCAL_KEY = process.env.BOB_PROXY_KEY || ""
+const USER_AGENT = `bob-proxy/${VERSION}`
 const MAX_BODY_BYTES = 64 * 1024 * 1024
 const PROFILE_TTL_MS = 10 * 60 * 1000
 const MODELS_TTL_MS = 5 * 60 * 1000

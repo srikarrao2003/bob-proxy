@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * One-shot installer for the bob-opencode-bridge OpenCode setup.
+ * One-shot installer for the bob-proxy OpenCode setup.
  *
  * It prepares everything OpenCode needs in a single run:
  *   1. verifies OpenCode is on PATH,
@@ -418,7 +418,7 @@ function checkOpencode() {
 
 async function main() {
   if (help) {
-    log(`bob-opencode-bridge installer
+    log(`bob-proxy installer
 
 Usage:
   ./install.sh [--force] [--dry-run] [--skip-mcp]
@@ -445,7 +445,7 @@ Environment:
     throw new Error(`unknown option(s): ${unknown.join(", ")} (try --help)`)
   }
 
-  log("bob-opencode-bridge installer")
+  log("bob-proxy installer")
   log(dim(`repo:   ${REPO}`))
   log(dim(`config: ${CONFIG_DIR}`))
   log()
@@ -474,8 +474,8 @@ Environment:
   log()
   log("Next steps:")
   log('  export BOB_API_KEY="..."        # same key Bob Shell uses')
-  log('  export BOB_BRIDGE_KEY="local"   # any value; OpenCode sends it as a bearer')
-  log("  npm start                       # from bob-opencode-bridge")
+  log('  export BOB_PROXY_KEY="local"    # any value; OpenCode sends it as a bearer')
+  log("  npm start                       # from bob-proxy")
   log("  opencode models | grep bob      # should show bob/premium")
   log()
   log(dim("OpenCode reloads config automatically. Run /reload if it was already open."))

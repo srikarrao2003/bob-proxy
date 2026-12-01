@@ -1,9 +1,9 @@
-# bob-opencode-bridge — Installation & Enablement
+# bob-proxy — Installation & Enablement
 
 Once you have OpenCode installed, run the one-shot installer from the repo root:
 
 ```bash
-cd /path/to/bob-opencode-bridge
+cd /path/to/bob-proxy
 ./install.sh
 ```
 
@@ -44,9 +44,9 @@ OPENCODE_CONFIG_DIR="$HOME/.config/opencode-test" ./install.sh
 The installer configures OpenCode; the proxy still has to run.
 
 ```bash
-cd /path/to/bob-opencode-bridge
+cd /path/to/bob-proxy
 export BOB_API_KEY="..."         # your existing Bob API key (same as bob shell uses)
-export BOB_BRIDGE_KEY="local"    # any value; OpenCode sends it as a dummy bearer
+export BOB_PROXY_KEY="local"     # any value; OpenCode sends it as a dummy bearer
 npm start
 ```
 
@@ -126,7 +126,7 @@ The agent maps the phrases `ssh <host>` and `local` to those tools.
 ## 6. Token usage tracking
 
 The proxy records per-request token usage and Bob credits to:
-`~/.local/state/bob-opencode-bridge/usage.jsonl`
+`~/.local/state/bob-proxy/usage.jsonl`
 
 | Command | What you see |
 |---|---|

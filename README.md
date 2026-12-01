@@ -1,4 +1,4 @@
-# bob-opencode-bridge
+# bob-proxy
 
 A tiny local proxy that lets **OpenCode** use **IBM Bob** as its model.
 
@@ -28,7 +28,7 @@ you can see what a session cost.
 Run this right after installing OpenCode:
 
 ```bash
-cd bob-opencode-bridge
+cd bob-proxy
 ./install.sh
 ```
 
@@ -55,9 +55,9 @@ Set `OPENCODE_CONFIG_DIR` to install into a different config directory.
 ## Run
 
 ```bash
-cd bob-opencode-bridge
+cd bob-proxy
 export BOB_API_KEY="..."        # same key Bob Shell uses
-export BOB_BRIDGE_KEY="local"   # any value; OpenCode sends it as a dummy bearer
+export BOB_PROXY_KEY="local"    # any value; OpenCode sends it as a dummy bearer
 npm start
 ```
 
@@ -132,12 +132,12 @@ export` and `stats --cost` show a real dollar amount instead of `0`.
 | From the running proxy | `curl -s localhost:8787/usage` (`?session=ses_…` for one) |
 
 The proxy appends one JSON line per model call to
-`~/.local/state/bob-opencode-bridge/usage.jsonl`, keyed by the
+`~/.local/state/bob-proxy/usage.jsonl`, keyed by the
 `x-opencode-session-id` header OpenCode sends, with Bob's token counts and credits.
 The CLI reads that file directly, so it works while the proxy is stopped.
 
 ```
-usage     /Users/you/.local/state/bob-opencode-bridge/usage.jsonl
+usage     /Users/you/.local/state/bob-proxy/usage.jsonl
 34 requests · 3 sessions · 128,442 tokens · $0.256884
 
 SESSION                        MODEL    REQ   INPUT  CACHE-R  CACHE-W  OUTPUT   CREDITS  LAST
@@ -188,10 +188,10 @@ Two OpenAI-compatible extras that Bob rejects (`tools[].function.strict` and
 |---|---|---|
 | `BOB_API_KEY` | *(required)* | Bob API key |
 | `BOB_GATEWAY_URL` | `https://api.us-east.bob.ibm.com` | Bob gateway |
-| `BOB_BRIDGE_PORT` | `8787` | loopback port |
-| `BOB_BRIDGE_HOST` | `127.0.0.1` | keep loopback |
-| `BOB_BRIDGE_KEY` | *(empty)* | if set, require `Authorization: Bearer <key>` |
-| `BOB_USAGE_DIR` | `~/.local/state/bob-opencode-bridge` | where `usage.jsonl` is written |
+| `BOB_PROXY_PORT` | `8787` | loopback port |
+| `BOB_PROXY_HOST` | `127.0.0.1` | keep loopback |
+| `BOB_PROXY_KEY` | *(empty)* | if set, require `Authorization: Bearer <key>` |
+| `BOB_USAGE_DIR` | `~/.local/state/bob-proxy` | where `usage.jsonl` is written |
 
 If you use a different region, set `BOB_GATEWAY_URL`.
 
@@ -202,5 +202,5 @@ If you use a different region, set `BOB_GATEWAY_URL`.
 | `BOB_API_KEY is not set` | export it before `npm start` |
 | `profile 403` | API key is not a Bob key, or the account has no instance |
 | `model/info 403` | instance/team headers were not resolved; check the startup log |
-| Provider shows no models | `BOB_BRIDGE_KEY` is not exported, or the base URL/port is wrong |
-| 401 from OpenCode | OpenCode's bearer must match `BOB_BRIDGE_KEY` when that variable is set |
+| Provider shows no models | `BOB_PROXY_KEY` is not exported, or the base URL/port is wrong |
+| 401 from OpenCode | OpenCode's bearer must match `BOB_PROXY_KEY` when that variable is set |

@@ -44,7 +44,7 @@
     "bob": {
       "name": "IBM Bob",
       "package": "@opencode/ai/providers/openai-compatible",
-      "env": ["BOB_BRIDGE_KEY"],
+      "env": ["BOB_PROXY_KEY"],
       "settings": {
         "baseURL": "http://127.0.0.1:8787/v1",
         "timeout": 300000,

@@ -9,7 +9,7 @@ import path from "node:path"
 import fs from "node:fs"
 
 export const STATE_DIR =
-  process.env.BOB_USAGE_DIR ?? path.join(os.homedir(), ".local", "state", "bob-opencode-bridge")
+  process.env.BOB_USAGE_DIR ?? path.join(os.homedir(), ".local", "state", "bob-proxy")
 export const USAGE_FILE = path.join(STATE_DIR, "usage.jsonl")
 
 function num(value) {

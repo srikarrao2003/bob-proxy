@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# One-shot installer for the bob-opencode-bridge OpenCode setup.
+# One-shot installer for the bob-proxy OpenCode setup.
 # Run this right after installing OpenCode:
 #
 #   ./install.sh

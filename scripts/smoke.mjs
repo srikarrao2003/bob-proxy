@@ -11,8 +11,8 @@
  *   BOB_API_KEY=... node src/bob-serve.mjs
  */
 
-const BASE = process.env.BOB_BRIDGE_URL ?? "http://127.0.0.1:8787"
-const KEY = process.env.BOB_BRIDGE_KEY ?? ""
+const BASE = process.env.BOB_PROXY_URL ?? "http://127.0.0.1:8787"
+const KEY = process.env.BOB_PROXY_KEY ?? ""
 const headers = {
   "content-type": "application/json",
   ...(KEY ? { authorization: `Bearer ${KEY}` } : {}),
