@@ -16,13 +16,16 @@ That single command prepares everything described below. It is safe to re-run.
 | Checks `opencode` | Warns if OpenCode is not on `PATH` |
 | Prepares MCP servers | Probes `context7` and `deepwiki`, pre-installs `sequential-thinking` |
 | Installs config | Writes/merges `~/.config/opencode/opencode.jsonc` |
-| Installs plugins | Copies `plugins/remote.ts` and `plugins/prune-context.ts` to `~/.config/opencode/plugins/` |
+| Installs plugins | Copies `plugins/remote.ts` to `~/.config/opencode/plugins/` and adds pinned `@tarquinen/opencode-dcp` to the OpenCode `plugins` list |
+| Installs pruning config | Copies the tuned `config/dcp.jsonc` to `~/.config/opencode/dcp.jsonc` |
+| Removes legacy plugin | Backs up and removes `~/.config/opencode/plugins/prune-context.ts` if present |
 | Installs agent | Copies `config/agent/remote.md` to `~/.config/opencode/agent/` |
 
 Existing config is backed up to `opencode.jsonc.bak-bob-<timestamp>` before it is
-merged. Keys the installer manages (the `bob` provider and the bundled MCP
-servers) are updated; unrelated settings such as other providers, agents, and
-MCP servers are preserved. Permissions are unioned.
+merged. Keys the installer manages (the `bob` provider, the bundled MCP servers,
+and the DCP plugin entry) are updated; unrelated settings such as other
+providers, agents, MCP servers, and plugins are preserved. Permissions and
+plugins are unioned.
 
 ### Installer options
 
@@ -137,17 +140,23 @@ The proxy records per-request token usage and Bob credits to:
 
 ### Reducing repeated context
 
-The installer also installs `plugins/prune-context.ts`. For Bob requests, it
-trims older tool results and removes older reasoning and attachments from a
-request-local copy of the message history. It does not permanently rewrite the
-session or change the configured model limits (200,000 context / 64,000 output
-tokens). The usage tracker continues to report the actual tokens returned by
-Bob for each request.
+The installer adds the pinned `@tarquinen/opencode-dcp` plugin to the OpenCode
+`plugins` list and installs `config/dcp.jsonc` as
+`~/.config/opencode/dcp.jsonc`. DCP replaces stale, closed conversation content
+with technical summaries on the request sent to the model, deduplicates repeated
+tool calls, and prunes inputs from old errored calls. It does not permanently
+rewrite the session or change the configured model limits (200,000 context /
+64,000 output tokens). It applies to every model, not only Bob.
 
-The plugin can be tuned with `BOB_PRUNE_KEEP_MESSAGES`,
-`BOB_PRUNE_OLD_TOOL_CHARS`, `BOB_PRUNE_TOOL_CHARS`,
-`BOB_PRUNE_DROP_REASONING`, `BOB_PRUNE_DROP_MEDIA`, `BOB_PRUNE_DEBUG`, and
-`BOB_PRUNE_PROVIDER`. Defaults and behavior are documented in the README.
+The shipped config only starts suggesting compression at 50% of the model
+window and pushes harder at 80%, protects user messages and recent turns, and
+disables auto-update. For Bob that is roughly 100,000 and 160,000 tokens, so
+short and medium sessions keep their full fidelity. The usage tracker continues
+to report the actual tokens returned by Bob for each request.
+
+Tune `~/.config/opencode/dcp.jsonc` directly; re-running the installer backs up
+and replaces that file. Defaults and behavior are documented in the README and
+in the [DCP repository](https://github.com/Opencode-DCP/opencode-dynamic-context-pruning).
 
 ## 7. Stop the proxy
 

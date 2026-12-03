@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json",
+
+  // bob-proxy defaults: conservative, provider-agnostic context pruning.
+  // Compression only starts on genuinely long sessions (50% of the model
+  // window) and becomes strong at 80%, so short and medium sessions keep
+  // their full fidelity. Percentages adapt to every model's context window.
+  "enabled": true,
+  "autoUpdate": false,
+  "debug": false,
+  "pruneNotification": "minimal",
+  "pruneNotificationType": "toast",
+
+  "commands": {
+    "enabled": true
+  },
+
+  "manualMode": {
+    "enabled": false,
+    "automaticStrategies": true
+  },
+
+  // Keep the most recent turns verbatim so active work is never summarized.
+  "turnProtection": {
+    "enabled": true,
+    "turns": 4
+  },
+
+  "experimental": {
+    "allowSubAgents": false,
+    "customPrompts": false
+  },
+
+  "protectedFilePatterns": [],
+
+  "compress": {
+    "mode": "range",
+    "permission": "allow",
+    "showCompression": false,
+    "summaryBuffer": true,
+    "minContextLimit": "50%",
+    "maxContextLimit": "80%",
+    "nudgeFrequency": 5,
+    "iterationNudgeThreshold": 15,
+    "nudgeForce": "soft",
+    "protectedTools": ["task", "skill", "todowrite", "todoread"],
+    "protectTags": true,
+    "protectUserMessages": true
+  },
+
+  "strategies": {
+    "deduplication": {
+      "enabled": true
+    },
+    "purgeErrors": {
+      "enabled": true,
+      "turns": 4
+    }
+  }
+}

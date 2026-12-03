@@ -8,7 +8,8 @@
  *      (context7, deepwiki, sequential-thinking),
  *   3. installs config/opencode.providers.jsonc as
  *      ~/.config/opencode/opencode.jsonc (merged with any existing config),
- *   4. installs the remote SSH and context-prune plugins and their agent.
+ *   4. installs the remote SSH plugin, the tuned DCP config, and its agent,
+ *   5. removes the legacy prune-context plugin if it is still present.
  *
  * Usage:
  *   ./install.sh                 # merge with existing config, back it up
@@ -32,8 +33,9 @@ const TEMPLATE = path.join(REPO, "config", "opencode.providers.jsonc")
 const TARGET = path.join(CONFIG_DIR, "opencode.jsonc")
 const PLUGIN_SRC = path.join(REPO, "plugins", "remote.ts")
 const PLUGIN_DEST = path.join(CONFIG_DIR, "plugins", "remote.ts")
-const PRUNE_SRC = path.join(REPO, "plugins", "prune-context.ts")
-const PRUNE_DEST = path.join(CONFIG_DIR, "plugins", "prune-context.ts")
+const DCP_CONFIG_SRC = path.join(REPO, "config", "dcp.jsonc")
+const DCP_CONFIG_DEST = path.join(CONFIG_DIR, "dcp.jsonc")
+const LEGACY_PRUNE_DEST = path.join(CONFIG_DIR, "plugins", "prune-context.ts")
 const AGENT_SRC = path.join(REPO, "config", "agent", "remote.md")
 const AGENT_DEST = path.join(CONFIG_DIR, "agent", "remote.md")
 
@@ -199,16 +201,49 @@ function dedupe(items) {
 }
 
 /**
+ * Package identity for a plugin entry, ignoring a pinned version.
+ * Handles "name", "name@1.2.3", "@scope/name", and "@scope/name@1.2.3".
+ */
+function pluginPackageKey(entry) {
+  const spec = isPlainObject(entry) ? entry.package : entry
+  if (typeof spec !== "string") return null
+  const at = spec.lastIndexOf("@")
+  return at > 0 ? spec.slice(0, at) : spec
+}
+
+/**
+ * Union plugin entries. Template entries replace an existing entry with the
+ * same package (ignoring version), so the pinned DCP version wins while every
+ * other plugin the user has configured is preserved.
+ */
+function mergePlugins(existing, incoming) {
+  if (!Array.isArray(existing)) return incoming
+  if (!Array.isArray(incoming)) return existing
+
+  const out = [...existing]
+  for (const entry of incoming) {
+    const key = pluginPackageKey(entry)
+    const index = key == null ? -1 : out.findIndex((item) => pluginPackageKey(item) === key)
+    if (index === -1) out.push(entry)
+    else out[index] = entry
+  }
+  return dedupe(out)
+}
+
+/**
  * Merge the template into an existing config.
  *
  * - template values win for keys it owns (bob provider, bundled MCP servers),
  * - unrelated keys (agents, other providers, memory MCP, model, ...) survive,
- * - permissions are unioned instead of replaced.
+ * - permissions and plugins are unioned instead of replaced.
  */
 function mergeConfig(existing, template) {
   const merged = deepMerge(existing, template)
   if (Array.isArray(existing.permissions) && Array.isArray(template.permissions)) {
     merged.permissions = dedupe([...existing.permissions, ...template.permissions])
+  }
+  if (Array.isArray(existing.plugins) && Array.isArray(template.plugins)) {
+    merged.plugins = mergePlugins(existing.plugins, template.plugins)
   }
   return merged
 }
@@ -259,6 +294,19 @@ function installFile(src, dest, label) {
   fs.mkdirSync(path.dirname(dest), { recursive: true })
   fs.writeFileSync(dest, source)
   ok(`${label} installed -> ${dest}`)
+}
+
+function removeLegacyPrune() {
+  if (!fs.existsSync(LEGACY_PRUNE_DEST)) return
+
+  if (dryRun) {
+    info(`would remove legacy context prune plugin -> ${LEGACY_PRUNE_DEST}`)
+    return
+  }
+
+  const saved = backup(LEGACY_PRUNE_DEST)
+  fs.unlinkSync(LEGACY_PRUNE_DEST)
+  ok(`legacy context prune plugin removed${saved ? ` (backup: ${saved})` : ""}`)
 }
 
 function installConfig() {
@@ -430,9 +478,9 @@ Options:
   --help       Show this help
 
 Installs:
-  ~/.config/opencode/opencode.jsonc          config + bob provider + MCP servers
+  ~/.config/opencode/opencode.jsonc          config + bob provider + MCP servers + DCP
   ~/.config/opencode/plugins/remote.ts       remote SSH plugin
-  ~/.config/opencode/plugins/prune-context.ts per-request context pruning
+  ~/.config/opencode/dcp.jsonc               tuned dynamic context pruning config
   ~/.config/opencode/agent/remote.md         remote SSH agent
 
 Environment:
@@ -466,8 +514,9 @@ Environment:
 
   log()
   installFile(PLUGIN_SRC, PLUGIN_DEST, "remote SSH plugin")
-  installFile(PRUNE_SRC, PRUNE_DEST, "context prune plugin")
+  installFile(DCP_CONFIG_SRC, DCP_CONFIG_DEST, "dynamic context pruning config")
   installFile(AGENT_SRC, AGENT_DEST, "remote SSH agent")
+  removeLegacyPrune()
 
   log()
   ok("installation complete")

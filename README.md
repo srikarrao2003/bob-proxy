@@ -39,7 +39,10 @@ The installer prepares everything in one pass:
 - installs `config/opencode.providers.jsonc` as `~/.config/opencode/opencode.jsonc`,
   merging it with any existing config and backing that config up first,
 - installs the remote SSH plugin (`plugins/remote.ts`) to `~/.config/opencode/plugins/`,
-- installs the context-prune plugin (`plugins/prune-context.ts`) to the same directory,
+- adds the pinned dynamic context pruning plugin (`@tarquinen/opencode-dcp`) to the
+  OpenCode `plugins` list and installs a tuned `config/dcp.jsonc` to
+  `~/.config/opencode/dcp.jsonc`,
+- removes the previous local `prune-context.ts` plugin if it is still installed,
 - installs the remote SSH agent (`config/agent/remote.md`) to `~/.config/opencode/agent/`.
 
 Useful flags:
@@ -75,6 +78,7 @@ The template contains:
 
 - the `bob` provider (`bob/premium`),
 - MCP servers `context7`, `deepwiki`, and `sequential-thinking`,
+- the pinned `@tarquinen/opencode-dcp` plugin and a `compress` permission rule,
 - the base permission rules used by this setup.
 
 If you prefer to merge it by hand, add the `bob` entry under `providers` and the
@@ -149,26 +153,42 @@ Use `npm run usage ses_…` to see every request in one session.
 
 ## Reducing repeated context
 
-OpenCode sends conversation history with each model request. The
-`prune-context.ts` plugin trims older tool results, reasoning, and attachments
-for Bob requests, reducing the amount of old content re-sent as a session grows.
-It works on a request-local copy, so the session history itself is not
-permanently rewritten. Recent non-tool content remains intact; older tool
-results are shortened more aggressively, while all tool results are capped.
+OpenCode sends conversation history with each model request. The installer adds
+[`opencode-dcp`](https://github.com/Opencode-DCP/opencode-dynamic-context-pruning)
+to the OpenCode `plugins` list and installs a tuned `~/.config/opencode/dcp.jsonc`.
+
+DCP keeps session history intact and replaces stale, closed conversation content
+with technical summaries only in the request it sends to the model. It also
+deduplicates repeated tool calls and prunes inputs from old errored calls. It
+applies to every model, not only Bob.
+
+The shipped config is deliberately conservative so normal sessions are
+unaffected:
+
+| Setting | Value | Why |
+|---|---:|---|
+| `compress.minContextLimit` | `50%` | Reminders start at half the model window |
+| `compress.maxContextLimit` | `80%` | Strong compression nudges only near the limit |
+| `compress.protectUserMessages` | `true` | Your prompts are never summarized |
+| `compress.protectTags` | `true` | `<protect>...</protect>` content is preserved |
+| `turnProtection.turns` | `4` | Recent turns stay verbatim |
+| `experimental.allowSubAgents` | `false` | Subagents keep full fidelity |
+| `autoUpdate` | `false` | Pinned plugin version; no surprise upgrades |
+
+For Bob's 200,000-token window, DCP starts suggesting compression around
+100,000 tokens and pushes harder around 160,000. Short and medium sessions keep
+their full fidelity, and the percentages adapt automatically to every other
+model's window. Because Bob bills cached and uncached tokens at the same rate,
+the extra cache misses caused by pruning do not add cost.
+
+The plugin is pinned to `@tarquinen/opencode-dcp@3.2.2` in `opencode.jsonc`. Use
+`/dcp` to inspect savings and `/dcp-compress [focus]` to compress manually. Edit
+`~/.config/opencode/dcp.jsonc` to tune it; re-running the installer backs up and
+replaces that file. DCP is AGPL-3.0 licensed.
 
 This does not change the configured model context or output limits (200,000 and
 64,000 tokens), nor does it change the proxy's usage records: those continue to
 show the actual tokens Bob reports for each request.
-
-| Variable | Default | Meaning |
-|---|---:|---|
-| `BOB_PRUNE_KEEP_MESSAGES` | `10` | Trailing messages exempt from old-history pruning |
-| `BOB_PRUNE_OLD_TOOL_CHARS` | `2000` | Max size for older tool results |
-| `BOB_PRUNE_TOOL_CHARS` | `30000` | Max size for any tool result |
-| `BOB_PRUNE_DROP_REASONING` | `1` | Drop reasoning from older assistant messages |
-| `BOB_PRUNE_DROP_MEDIA` | `1` | Replace older attachments with a text note |
-| `BOB_PRUNE_DEBUG` | `0` | Log content-size changes per request |
-| `BOB_PRUNE_PROVIDER` | `bob` | Provider ID the plugin applies to |
 
 ## Routes
 
