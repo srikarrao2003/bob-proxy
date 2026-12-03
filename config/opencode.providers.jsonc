@@ -20,6 +20,21 @@
     { "action": "read", "resource": "*.env.*", "effect": "ask" },
     { "action": "read", "resource": "*.env.example", "effect": "allow" }
   ],
+  // OpenCode writes oversized tool output to a managed file and sends only the
+  // shortened copy. Raising the byte/line limits is unnecessary: the plugin
+  // below offloads old results and keeps the full bytes recoverable.
+  "tool_output": {
+    "max_lines": 1000,
+    "max_bytes": 40000
+  },
+  // Bob has a 200k window and bills every re-sent token. Compact at ~80% of the
+  // window and keep enough recent detail that the agent does not lose the thread.
+  "compaction": {
+    "auto": true,
+    "background": false,
+    "keep": { "tokens": 16000 },
+    "buffer": "20%"
+  },
   "mcp": {
     "servers": {
       "context7": {
@@ -49,7 +64,10 @@
         "baseURL": "http://127.0.0.1:8787/v1",
         "timeout": 300000,
         "headerTimeout": 300000,
-        "chunkTimeout": false
+        "chunkTimeout": false,
+        "compaction": {
+          "type": "summary"
+        }
       },
       "models": {
         "premium": {

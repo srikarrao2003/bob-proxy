@@ -150,11 +150,22 @@ Use `npm run usage ses_…` to see every request in one session.
 ## Reducing repeated context
 
 OpenCode sends conversation history with each model request. The
-`prune-context.ts` plugin trims older tool results, reasoning, and attachments
-for Bob requests, reducing the amount of old content re-sent as a session grows.
+`prune-context.ts` plugin reduces what is re-sent for Bob **without discarding
+information**:
+
+- tool results over a threshold are written to
+  `~/.local/state/bob-proxy/context/<hash>.txt` and replaced by a short preview
+  plus a `context_recall` key; the full output can be fetched again at any time,
+- byte-identical tool results are replaced by a reference to the first copy,
+- terminal escape codes are stripped from captured output,
+- the oldest-pruned boundary advances in fixed blocks, so the outgoing prompt
+  prefix stays byte-identical between turns and provider prompt caches keep
+  working,
+- short sessions are left untouched, and the newest messages are never rewritten.
+
 It works on a request-local copy, so the session history itself is not
-permanently rewritten. Recent non-tool content remains intact; older tool
-results are shortened more aggressively, while all tool results are capped.
+permanently rewritten. The bundled config also caps native `tool_output` and
+compacts at ~80% of the 200k window while keeping 16k recent tokens.
 
 This does not change the configured model context or output limits (200,000 and
 64,000 tokens), nor does it change the proxy's usage records: those continue to
@@ -162,11 +173,20 @@ show the actual tokens Bob reports for each request.
 
 | Variable | Default | Meaning |
 |---|---:|---|
-| `BOB_PRUNE_KEEP_MESSAGES` | `10` | Trailing messages exempt from old-history pruning |
-| `BOB_PRUNE_OLD_TOOL_CHARS` | `2000` | Max size for older tool results |
-| `BOB_PRUNE_TOOL_CHARS` | `30000` | Max size for any tool result |
-| `BOB_PRUNE_DROP_REASONING` | `1` | Drop reasoning from older assistant messages |
-| `BOB_PRUNE_DROP_MEDIA` | `1` | Replace older attachments with a text note |
+| `BOB_PRUNE_KEEP_MESSAGES` | `12` | Trailing messages kept in the "recent" tier |
+| `BOB_PRUNE_PROTECT_LAST` | `2` | Newest messages left completely untouched |
+| `BOB_PRUNE_TOOL_CHARS` | `30000` | Inline cap for recent tool results |
+| `BOB_PRUNE_OLD_TOOL_CHARS` | `4000` | Inline cap for older tool results |
+| `BOB_PRUNE_PREVIEW_CHARS` | `1200` | Preview kept in an offload stub |
+| `BOB_PRUNE_MIN_CHARS` | `80000` | Do nothing below this request size |
+| `BOB_PRUNE_QUANTUM` | `16` | Messages between boundary moves (cache stability) |
+| `BOB_PRUNE_DEDUPE` | `1` | Replace identical tool results with a reference |
+| `BOB_PRUNE_STRIP_ANSI` | `1` | Strip terminal escape codes |
+| `BOB_PRUNE_STORE` | `~/.local/state/bob-proxy/context` | Where full output is stored |
+| `BOB_PRUNE_STORE_DAYS` | `14` | Delete offloaded output older than this |
+| `BOB_PRUNE_RECALL_TOOL` | `1` | Register the `context_recall` tool |
+| `BOB_PRUNE_DROP_REASONING` | `0` | Drop reasoning from older assistant messages |
+| `BOB_PRUNE_DROP_MEDIA` | `0` | Offload older attachments to the store |
 | `BOB_PRUNE_DEBUG` | `0` | Log content-size changes per request |
 | `BOB_PRUNE_PROVIDER` | `bob` | Provider ID the plugin applies to |
 

@@ -137,17 +137,25 @@ The proxy records per-request token usage and Bob credits to:
 
 ### Reducing repeated context
 
-The installer also installs `plugins/prune-context.ts`. For Bob requests, it
-trims older tool results and removes older reasoning and attachments from a
-request-local copy of the message history. It does not permanently rewrite the
-session or change the configured model limits (200,000 context / 64,000 output
-tokens). The usage tracker continues to report the actual tokens returned by
-Bob for each request.
+The installer also installs `plugins/prune-context.ts`. For Bob requests it
+offloads oversized tool results to `~/.local/state/bob-proxy/context/` and
+leaves a short preview plus a `context_recall` key, so the full output stays
+recoverable. It also deduplicates identical results, strips terminal escape
+codes, and moves the prune boundary in blocks so the prompt prefix stays stable
+for provider caching. The newest messages and short sessions are left untouched.
+
+It works on a request-local copy, so it does not permanently rewrite the session
+or change the configured model limits (200,000 context / 64,000 output tokens).
+The usage tracker continues to report the actual tokens returned by Bob for each
+request.
 
 The plugin can be tuned with `BOB_PRUNE_KEEP_MESSAGES`,
-`BOB_PRUNE_OLD_TOOL_CHARS`, `BOB_PRUNE_TOOL_CHARS`,
-`BOB_PRUNE_DROP_REASONING`, `BOB_PRUNE_DROP_MEDIA`, `BOB_PRUNE_DEBUG`, and
-`BOB_PRUNE_PROVIDER`. Defaults and behavior are documented in the README.
+`BOB_PRUNE_PROTECT_LAST`, `BOB_PRUNE_OLD_TOOL_CHARS`, `BOB_PRUNE_TOOL_CHARS`,
+`BOB_PRUNE_PREVIEW_CHARS`, `BOB_PRUNE_MIN_CHARS`, `BOB_PRUNE_QUANTUM`,
+`BOB_PRUNE_DEDUPE`, `BOB_PRUNE_STRIP_ANSI`, `BOB_PRUNE_STORE`,
+`BOB_PRUNE_STORE_DAYS`, `BOB_PRUNE_RECALL_TOOL`, `BOB_PRUNE_DROP_REASONING`,
+`BOB_PRUNE_DROP_MEDIA`, `BOB_PRUNE_DEBUG`, and `BOB_PRUNE_PROVIDER`. Defaults and
+behavior are documented in the README.
 
 ## 7. Stop the proxy
 

@@ -432,7 +432,7 @@ Options:
 Installs:
   ~/.config/opencode/opencode.jsonc          config + bob provider + MCP servers
   ~/.config/opencode/plugins/remote.ts       remote SSH plugin
-  ~/.config/opencode/plugins/prune-context.ts per-request context pruning
+  ~/.config/opencode/plugins/prune-context.ts lossless context offload + recall
   ~/.config/opencode/agent/remote.md         remote SSH agent
 
 Environment:
