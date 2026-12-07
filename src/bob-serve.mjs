@@ -2,17 +2,19 @@
 /**
  * bob-serve — a tiny local OpenAI-compatible proxy for IBM Bob.
  *
- *   OpenCode ──HTTP──► bob-serve ──HTTP──► api.us-east.bob.ibm.com/inference/v1
+ *   OpenCode     ──OpenAI────►  bob-serve  ──HTTP──►  api.us-east.bob.ibm.com/inference/v1
+ *   Claude Code  ──Anthropic─►  (127.0.0.1)
  *
- * The proxy does four things and nothing else:
+ * The proxy does five things and nothing else:
  *   1. authenticates to Bob with BOB_API_KEY (+ instance/team headers),
- *   2. forwards /v1/chat/completions byte-for-byte,
- *   3. exposes /v1/models and /health,
- *   4. records the token usage and credits Bob returns for every call,
- *      keyed by the OpenCode session id, and serves it at GET /usage.
+ *   2. forwards /v1/chat/completions byte-for-byte (OpenCode),
+ *   3. translates /v1/messages to and from Bob (Claude Code),
+ *   4. exposes /v1/models and /health,
+ *   5. records the token usage and credits Bob returns for every call,
+ *      keyed by the client session id, and serves it at GET /usage.
  *
- * It never edits prompts, parses tool calls, spawns processes, or keeps sessions.
- * OpenCode owns the agent loop; Bob only answers as a model.
+ * It never spawns processes or keeps sessions. OpenCode and Claude Code own
+ * their agent loops; Bob only answers as a model.
  *
  *   BOB_API_KEY=... node src/bob-serve.mjs
  */
@@ -21,6 +23,13 @@ import http from "node:http"
 import { Readable } from "node:stream"
 import { once } from "node:events"
 import { USAGE_FILE, readUsage, recordUsage, summarize } from "./usage.mjs"
+import {
+  anthropicToOpenAI,
+  openaiToAnthropic,
+  createAnthropicStreamTranslator,
+  estimateTokens,
+  OpenAISseParser,
+} from "./anthropic.mjs"
 
 const VERSION = "2.1.0"
 
@@ -107,6 +116,25 @@ async function loadModels(force = false) {
   return modelIds
 }
 
+/**
+ * Map whatever model name the client sent to a Bob model id.
+ *
+ * Claude Code sends Claude names (`claude-sonnet-4-6`, ...), which Bob does not
+ * have. Prefer BOB_PROXY_MODEL, then a matching id, then the first Bob model.
+ */
+async function resolveModel(requested) {
+  const ids = await loadModels()
+  const configured = process.env.BOB_PROXY_MODEL
+
+  if (configured && ids.includes(configured)) return configured
+  if (typeof requested === "string") {
+    if (ids.includes(requested)) return requested
+    const tail = requested.slice(requested.lastIndexOf("/") + 1)
+    if (ids.includes(tail)) return tail
+  }
+  return configured || ids[0] || "premium"
+}
+
 function sendJson(res, status, body) {
   const payload = JSON.stringify(body)
   res.writeHead(status, {
@@ -120,9 +148,17 @@ function sendError(res, status, message) {
   sendJson(res, status, { error: { message, type: "bob_proxy_error" } })
 }
 
+function sendAnthropicError(res, status, type, message) {
+  sendJson(res, status, { type: "error", error: { type, message } })
+}
+
 function isAuthorized(req) {
   if (!LOCAL_KEY) return true
-  return req.headers.authorization === `Bearer ${LOCAL_KEY}`
+  // Claude Code sends ANTHROPIC_AUTH_TOKEN as "Authorization: Bearer ...";
+  // it sends ANTHROPIC_API_KEY as "x-api-key".
+  return (
+    req.headers.authorization === `Bearer ${LOCAL_KEY}` || req.headers["x-api-key"] === LOCAL_KEY
+  )
 }
 
 function readBody(req) {
@@ -166,10 +202,14 @@ function sessionFromHeaders(headers) {
     return typeof value === "string" && value.length > 0 ? value : null
   }
   return {
-    session: pick("x-opencode-session-id") ?? pick("x-opencode-session"),
+    session:
+      pick("x-opencode-session-id") ??
+      pick("x-opencode-session") ??
+      pick("x-claude-code-session-id") ??
+      pick("x-session-id"),
     parent: pick("x-opencode-parent-session-id"),
-    project: pick("x-opencode-project"),
-    directory: pick("x-opencode-directory"),
+    project: pick("x-opencode-project") ?? pick("x-claude-code-project"),
+    directory: pick("x-opencode-directory") ?? pick("x-claude-code-cwd"),
   }
 }
 
@@ -263,7 +303,12 @@ async function forwardChat(req, res) {
   if (!upstream.body) return res.end()
 
   const session = sessionFromHeaders(req.headers)
-  const meta = { ...session, model: parsed?.model ?? null, status: upstream.status }
+  const meta = {
+    ...session,
+    client: "opencode",
+    model: parsed?.model ?? null,
+    status: upstream.status,
+  }
   const startedAt = Date.now()
 
   const stream = Readable.fromWeb(upstream.body)
@@ -316,6 +361,183 @@ async function forwardChat(req, res) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Anthropic Messages (Claude Code)
+ * ------------------------------------------------------------------ */
+
+async function writeRes(res, text) {
+  if (!text) return
+  if (!res.write(text)) await once(res, "drain")
+}
+
+function anthropicModelList(ids) {
+  const data = ids.map((id) => ({
+    type: "model",
+    id,
+    display_name: id,
+    created_at: new Date().toISOString(),
+  }))
+  return {
+    data,
+    has_more: false,
+    first_id: data[0]?.id ?? null,
+    last_id: data[data.length - 1]?.id ?? null,
+  }
+}
+
+async function forwardAnthropic(req, res) {
+  const raw = await readBody(req)
+  let parsed = null
+  try {
+    parsed = JSON.parse(raw.toString("utf8"))
+  } catch {
+    return sendAnthropicError(res, 400, "invalid_request_error", "request body is not valid JSON")
+  }
+
+  const model = await resolveModel(parsed.model)
+  const openaiBody = anthropicToOpenAI(parsed, model)
+  const payload = JSON.stringify(sanitizeRequest(openaiBody))
+
+  await loadProfile()
+
+  const callUpstream = () =>
+    fetch(`${GATEWAY}/inference/v1/chat/completions`, {
+      method: "POST",
+      headers: upstreamHeaders({
+        "content-type": "application/json",
+        accept: openaiBody.stream ? "text/event-stream" : "application/json",
+      }),
+      body: payload,
+    })
+
+  let upstream = await callUpstream()
+
+  if (upstream.status === 401 || upstream.status === 403) {
+    await upstream.body?.cancel()
+    await loadProfile(true)
+    upstream = await callUpstream()
+  }
+
+  const session = sessionFromHeaders(req.headers)
+  const meta = {
+    ...session,
+    client: "claude",
+    requested_model: parsed?.model ?? null,
+    model,
+    status: upstream.status,
+  }
+  const startedAt = Date.now()
+
+  if (!upstream.ok) {
+    const text = await upstream.text()
+    let message = text
+    try {
+      message = JSON.parse(text)?.error?.message ?? text
+    } catch {
+      // plain text error
+    }
+    return sendAnthropicError(
+      res,
+      upstream.status,
+      upstream.status === 429 ? "rate_limit_error" : "api_error",
+      message,
+    )
+  }
+
+  if (!openaiBody.stream) {
+    const text = await upstream.text()
+    let json = null
+    try {
+      json = JSON.parse(text)
+    } catch {
+      return sendAnthropicError(res, 502, "api_error", text.slice(0, 500))
+    }
+
+    recordUsage(
+      { ...meta, stream: false, duration_ms: Date.now() - startedAt },
+      json?.usage ?? null,
+      json?.usage?.credits ?? json?.credits ?? null,
+      (error) => log(`usage write failed: ${error.message}`),
+    )
+    return sendJson(res, 200, openaiToAnthropic(json, parsed?.model ?? model))
+  }
+
+  const contentType = upstream.headers.get("content-type") ?? ""
+  if (!upstream.body || !contentType.includes("text/event-stream")) {
+    // Upstream ignored `stream`; translate the complete JSON response instead.
+    const text = await upstream.text()
+    let json = null
+    try {
+      json = JSON.parse(text)
+    } catch {
+      return sendAnthropicError(res, 502, "api_error", text.slice(0, 500))
+    }
+    recordUsage(
+      { ...meta, stream: false, duration_ms: Date.now() - startedAt },
+      json?.usage ?? null,
+      json?.usage?.credits ?? json?.credits ?? null,
+      (error) => log(`usage write failed: ${error.message}`),
+    )
+    return sendJson(res, 200, openaiToAnthropic(json, parsed?.model ?? model))
+  }
+
+  res.writeHead(200, {
+    "content-type": "text/event-stream",
+    "cache-control": "no-cache, no-transform",
+    connection: "keep-alive",
+    "x-accel-buffering": "no",
+  })
+
+  const ping = setInterval(() => {
+    if (!res.writableEnded) res.write(`event: ping\ndata: {"type":"ping"}\n\n`)
+  }, 15000)
+  ping.unref?.()
+
+  const translator = createAnthropicStreamTranslator({
+    model: parsed?.model ?? model,
+    inputTokens: estimateTokens(openaiBody),
+  })
+  const parser = new OpenAISseParser()
+  const stream = Readable.fromWeb(upstream.body)
+  let usage = null
+  let credits = null
+
+  res.on("close", () => {
+    clearInterval(ping)
+    if (!res.writableEnded) stream.destroy()
+  })
+
+  const handle = async (events) => {
+    for (const json of events) {
+      if (json === null) continue
+      if (json.usage) usage = json.usage
+      if (typeof json.credits === "number") credits = json.credits
+      await writeRes(res, translator.push(json))
+    }
+  }
+
+  try {
+    for await (const chunk of stream) {
+      await handle(parser.push(chunk))
+    }
+    await handle(parser.flush())
+  } catch {
+    // client disconnected or upstream reset
+  } finally {
+    clearInterval(ping)
+  }
+
+  await writeRes(res, translator.finish(usage))
+  res.end()
+
+  recordUsage(
+    { ...meta, stream: true, duration_ms: Date.now() - startedAt },
+    usage,
+    credits ?? usage?.credits ?? null,
+    (error) => log(`usage write failed: ${error.message}`),
+  )
+}
+
+/* ------------------------------------------------------------------ *
  * Server
  * ------------------------------------------------------------------ */
 
@@ -340,6 +562,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && (route === "/v1/models" || route === "/models")) {
       const ids = await loadModels()
+      if (req.headers["anthropic-version"]) return sendJson(res, 200, anthropicModelList(ids))
       return sendJson(res, 200, {
         object: "list",
         data: ids.map((id) => ({
@@ -348,6 +571,27 @@ const server = http.createServer(async (req, res) => {
           created: Math.floor(Date.now() / 1000),
           owned_by: "ibm-bob",
         })),
+      })
+    }
+
+    if (req.method === "GET" && route.startsWith("/v1/models/")) {
+      const id = decodeURIComponent(route.slice("/v1/models/".length))
+      const ids = await loadModels()
+      if (req.headers["anthropic-version"]) {
+        if (!ids.includes(id)) return sendAnthropicError(res, 404, "not_found_error", `unknown model ${id}`)
+        return sendJson(res, 200, {
+          type: "model",
+          id,
+          display_name: id,
+          created_at: new Date().toISOString(),
+        })
+      }
+      if (!ids.includes(id)) return sendError(res, 404, `unknown model ${id}`)
+      return sendJson(res, 200, {
+        id,
+        object: "model",
+        created: Math.floor(Date.now() / 1000),
+        owned_by: "ibm-bob",
       })
     }
 
@@ -360,6 +604,23 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ...summarize(mine), events: mine })
       }
       return sendJson(res, 200, summarize(records))
+    }
+
+    if (req.method === "POST" && route === "/v1/messages/count_tokens") {
+      // Token counting is optional for Claude Code; a character-based estimate
+      // is enough for its context meter.
+      const raw = await readBody(req)
+      let body = null
+      try {
+        body = JSON.parse(raw.toString("utf8"))
+      } catch {
+        return sendAnthropicError(res, 400, "invalid_request_error", "request body is not valid JSON")
+      }
+      return sendJson(res, 200, { input_tokens: estimateTokens(body) })
+    }
+
+    if (req.method === "POST" && route === "/v1/messages") {
+      return await forwardAnthropic(req, res)
     }
 
     if (req.method === "POST" && (route === "/v1/chat/completions" || route === "/chat/completions")) {
@@ -386,7 +647,9 @@ server.listen(PORT, HOST, () => {
   log(`listening on http://${HOST}:${PORT}`)
   log(`gateway ${GATEWAY}`)
   log(`usage ${USAGE_FILE}`)
-  log("routes: GET /health, GET /v1/models, GET /usage, POST /v1/chat/completions")
+  log(
+    "routes: GET /health, GET /v1/models, GET /usage, POST /v1/chat/completions, POST /v1/messages",
+  )
 })
 
 function shutdown(signal) {

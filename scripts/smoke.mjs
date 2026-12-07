@@ -46,6 +46,22 @@ async function post(path, body) {
   return { status: response.status, body: json, text }
 }
 
+async function postAnthropic(body) {
+  const response = await fetch(`${BASE}/v1/messages`, {
+    method: "POST",
+    headers: { ...headers, "anthropic-version": "2023-06-01" },
+    body: JSON.stringify(body),
+  })
+  const text = await response.text()
+  let json = null
+  try {
+    json = JSON.parse(text)
+  } catch {
+    /* leave null */
+  }
+  return { status: response.status, body: json, text }
+}
+
 const health = await get("/health")
 check("health", health.status === 200 && health.body?.ok === true, health.body?.profile?.instanceName)
 
@@ -88,6 +104,68 @@ check(
   "tool call",
   tool.status === 200 && call?.function?.name === "get_weather",
   call ? `${call.function.name}(${call.function.arguments})` : tool.text.slice(0, 80),
+)
+
+// --- Anthropic Messages API (Claude Code) -------------------------------
+
+const anthropicText = await postAnthropic({
+  model: "claude-sonnet-4-6",
+  max_tokens: 64,
+  messages: [{ role: "user", content: "Reply with exactly: pong" }],
+})
+const anthropicTextContent =
+  anthropicText.body?.content?.find((block) => block.type === "text")?.text ?? ""
+check(
+  "anthropic text",
+  anthropicText.status === 200 &&
+    anthropicText.body?.type === "message" &&
+    anthropicTextContent.toLowerCase().includes("pong"),
+  anthropicTextContent.slice(0, 40),
+)
+
+const anthropicTool = await postAnthropic({
+  model: "claude-sonnet-4-6",
+  max_tokens: 256,
+  messages: [
+    { role: "user", content: "What is the weather in Paris? Use the get_weather tool." },
+  ],
+  tools: [
+    {
+      name: "get_weather",
+      description: "Get the weather for a city",
+      input_schema: {
+        type: "object",
+        properties: { city: { type: "string" } },
+        required: ["city"],
+      },
+    },
+  ],
+})
+const toolUse = anthropicTool.body?.content?.find((block) => block.type === "tool_use")
+check(
+  "anthropic tool_use",
+  anthropicTool.status === 200 && toolUse?.name === "get_weather",
+  toolUse ? `${toolUse.name}(${JSON.stringify(toolUse.input)})` : anthropicTool.text.slice(0, 80),
+)
+
+const anthropicStreamResponse = await fetch(`${BASE}/v1/messages`, {
+  method: "POST",
+  headers: { ...headers, "anthropic-version": "2023-06-01" },
+  body: JSON.stringify({
+    model: "claude-sonnet-4-6",
+    max_tokens: 64,
+    stream: true,
+    messages: [{ role: "user", content: "Reply with exactly: pong" }],
+  }),
+})
+const anthropicStream = await anthropicStreamResponse.text()
+check(
+  "anthropic stream",
+  anthropicStreamResponse.status === 200 &&
+    anthropicStream.includes("event: message_start") &&
+    anthropicStream.includes("event: content_block_delta") &&
+    anthropicStream.includes("event: message_stop"),
+  `${anthropicStream.length} bytes`,
 )
 
 process.exit(failures === 0 ? 0 : 1)

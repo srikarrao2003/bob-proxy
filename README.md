@@ -1,19 +1,24 @@
 # bob-proxy
 
-A tiny local proxy that lets **OpenCode** use **IBM Bob** as its model.
+A tiny local proxy that lets **OpenCode** and **Claude Code** use **IBM Bob** as
+their model.
 
 ```
-OpenCode  ──HTTP──►  bob-serve  ──HTTP──►  api.us-east.bob.ibm.com/inference/v1
-(tools,              (127.0.0.1)            (Bob, as a plain OpenAI model)
- permissions,
+OpenCode     ──OpenAI /v1/chat/completions──►  bob-serve  ──HTTP──►  api.us-east.bob.ibm.com/inference/v1
+Claude Code  ──Anthropic /v1/messages───────►  (127.0.0.1)            (Bob, as a plain OpenAI model)
+(tools,                                        translates Claude Code
+ permissions,                                  to/from OpenAI)
  file edits)
 ```
 
 OpenCode keeps the entire agent loop: system prompt, tools, permissions, file reads,
 edits, shell. Bob only answers as a model and returns normal OpenAI `tool_calls`.
-The proxy does not rewrite prompts, parse tool calls, spawn `bob run`, or keep
-sessions. It does record the token usage and credits Bob reports for each call, so
-you can see what a session cost.
+Claude Code does the same through an Anthropic-compatible endpoint; the proxy
+translates requests, responses, streaming, and tool calls.
+The proxy does not rewrite prompt semantics, spawn `bob run`, or keep sessions.
+For Claude Code it translates Anthropic requests to OpenAI and back; it also
+records the token usage and credits Bob reports for each call, so you can see
+what a session cost.
 
 ## Requirements
 
@@ -89,6 +94,34 @@ opencode models | grep bob         # bob/premium
 opencode run -m bob/premium "explain this repo"
 # or inside the TUI: /models → Bob Premium
 ```
+
+## Claude Code
+
+bob-serve also serves the Anthropic Messages API, so Claude Code can use Bob
+with the same supporting features:
+
+```bash
+cd bob-proxy
+./install-claude.sh
+```
+
+The installer writes `~/.claude/settings.json` (endpoint, token, model aliases,
+permissions, hooks), registers the MCP servers in `~/.claude.json`, and installs
+the remote-SSH MCP server and hooks to `~/.claude/bob-proxy/`. Then start the
+proxy as usual and launch Claude Code:
+
+```bash
+export BOB_API_KEY="..."
+export BOB_PROXY_KEY="local"
+npm start
+
+claude
+```
+
+MCP servers, permission rules, the remote SSH workflow, and usage tracking all
+carry over. DCP is intentionally not installed: Claude Code has no equivalent
+plugin. See [`docs/claude-code.md`](docs/claude-code.md) for the feature mapping,
+model routing, remote SSH usage, verification, and uninstall steps.
 
 ## Remote SSH plugin
 

@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node src/bob-serve.mjs",
     "setup": "node scripts/install.mjs",
+    "setup:claude": "node scripts/install-claude.mjs",
     "smoke": "node scripts/smoke.mjs",
     "usage": "node scripts/usage.mjs"
   }
