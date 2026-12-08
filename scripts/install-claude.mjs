@@ -7,7 +7,8 @@
  *   - Bob as the model (ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN),
  *   - the bundled MCP servers (context7, deepwiki, sequential-thinking),
  *   - the base permission rules,
- *   - the remote SSH workflow (MCP tools + PreToolUse/UserPromptSubmit hooks).
+ *   - the remote SSH workflow (MCP tools + PreToolUse/UserPromptSubmit hooks),
+ *   - offers to install lean-ctx (recommended), a local context gateway.
  *
  * DCP has no Claude Code equivalent and is intentionally not installed.
  *
@@ -16,6 +17,8 @@
  *   ./install-claude.sh --force         # replace managed keys instead of merging
  *   ./install-claude.sh --dry-run       # show what would happen
  *   ./install-claude.sh --skip-mcp      # do not add the shared MCP servers
+ *   ./install-claude.sh --lean-ctx      # install lean-ctx without asking (recommended)
+ *   ./install-claude.sh --no-lean-ctx   # do not install lean-ctx
  *
  * Environment:
  *   CLAUDE_CONFIG_DIR                   override ~/.claude
@@ -32,6 +35,7 @@ import os from "node:os"
 import path from "node:path"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import { chooseLeanCtx, installLeanCtx } from "./lean-ctx.mjs"
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), ".claude")
@@ -60,8 +64,19 @@ const flags = new Set(argv)
 const force = flags.has("--force")
 const dryRun = flags.has("--dry-run")
 const skipMcp = flags.has("--skip-mcp")
+const wantLeanCtx = flags.has("--lean-ctx")
+const skipLeanCtx = flags.has("--no-lean-ctx") || flags.has("--skip-lean-ctx")
 const help = flags.has("--help") || flags.has("-h")
-const KNOWN_FLAGS = new Set(["--force", "--dry-run", "--skip-mcp", "--help", "-h"])
+const KNOWN_FLAGS = new Set([
+  "--force",
+  "--dry-run",
+  "--skip-mcp",
+  "--lean-ctx",
+  "--no-lean-ctx",
+  "--skip-lean-ctx",
+  "--help",
+  "-h",
+])
 
 const color = process.stdout.isTTY && !process.env.NO_COLOR
 const paint = (code) => (text) => (color ? `\u001b[${code}m${text}\u001b[0m` : text)
@@ -341,23 +356,26 @@ function checkClaude() {
   ok(`Claude Code ${result.stdout.trim()}`)
 }
 
-function main() {
+async function main() {
   if (help) {
     log(`bob-proxy Claude Code installer
 
 Usage:
-  ./install-claude.sh [--force] [--dry-run] [--skip-mcp]
+  ./install-claude.sh [--force] [--dry-run] [--skip-mcp] [--lean-ctx | --no-lean-ctx]
 
 Options:
-  --force      Replace managed settings keys instead of merging into them
-  --dry-run    Print actions without writing anything
-  --skip-mcp   Do not add context7, deepwiki, or sequential-thinking
-  --help       Show this help
+  --force         Replace managed settings keys instead of merging into them
+  --dry-run       Print actions without writing anything
+  --skip-mcp      Do not add context7, deepwiki, or sequential-thinking
+  --lean-ctx      Install lean-ctx without asking (recommended)
+  --no-lean-ctx   Do not install lean-ctx
+  --help          Show this help
 
 Installs:
   ~/.claude/settings.json        env + permissions + hooks
   ~/.claude.json                 MCP servers (user scope)
   ~/.claude/bob-proxy/           remote SSH MCP server + hooks
+  lean-ctx (recommended)         context gateway + ctx_* MCP tools
 
 Environment:
   CLAUDE_CONFIG_DIR              override ~/.claude
@@ -376,6 +394,10 @@ DCP is not installed: Claude Code has no equivalent dynamic-context plugin.`)
     throw new Error(`unknown option(s): ${unknown.join(", ")} (try --help)`)
   }
 
+  if (wantLeanCtx && skipLeanCtx) {
+    throw new Error("choose either --lean-ctx or --no-lean-ctx, not both")
+  }
+
   log("bob-proxy Claude Code installer")
   log(dim(`repo:     ${REPO}`))
   log(dim(`claude:   ${CLAUDE_DIR}`))
@@ -385,6 +407,14 @@ DCP is not installed: Claude Code has no equivalent dynamic-context plugin.`)
   log()
 
   checkClaude()
+
+  log()
+  const withLeanCtx = await chooseLeanCtx({
+    install: wantLeanCtx,
+    skip: skipLeanCtx,
+    dryRun,
+    info,
+  })
 
   log()
   for (const file of RUNTIME_FILES) {
@@ -403,6 +433,11 @@ DCP is not installed: Claude Code has no equivalent dynamic-context plugin.`)
   prewarmSequentialThinking()
 
   log()
+  if (withLeanCtx) {
+    await installLeanCtx({ agent: "claude", dryRun, ok, warn, info })
+  }
+
+  log()
   ok("installation complete")
   log()
   log("Next steps:")
@@ -418,7 +453,7 @@ DCP is not installed: Claude Code has no equivalent dynamic-context plugin.`)
 }
 
 try {
-  main()
+  await main()
 } catch (error) {
   console.error(`${red("error")} ${error.message}`)
   process.exit(1)

@@ -25,6 +25,7 @@ The same proxy process still serves OpenCode on `/v1/chat/completions`.
 | Permission rules and starting mode | `permissions.defaultMode` + `permissions.allow/ask/deny` in `~/.claude/settings.json` | `install-claude.sh` |
 | Remote SSH plugin + agent | `bob-remote-ssh` MCP server + `PreToolUse` / `UserPromptSubmit` hooks | `install-claude.sh` |
 | Token usage and credits | same `~/.local/state/bob-proxy/usage.jsonl` | bob-serve |
+| lean-ctx context gateway | lean-ctx MCP server, rules, and `ctx_*` tools (recommended) | `install-claude.sh` |
 | DCP context pruning | **not available** (excluded) | — |
 
 ## Requirements
@@ -54,6 +55,11 @@ Existing files are backed up as `*.bak-bob-<timestamp>` before merging. The
 installer only manages the keys it owns; other providers, agents, hooks, MCP
 servers, and permissions are preserved.
 
+It also asks whether to install [lean-ctx](https://github.com/yvgude/lean-ctx)
+(recommended, defaults to yes). The binary goes to `~/.local/bin`; the
+`lean-ctx init --agent claude` step adds its MCP server, hooks, and rules to the
+Claude Code config so the `ctx_*` tools are available in Claude Code too.
+
 ### Flags
 
 | Flag | Meaning |
@@ -61,6 +67,8 @@ servers, and permissions are preserved.
 | `--force` | Replace the managed `env` / `permissions` / `hooks` keys instead of merging |
 | `--dry-run` | Show what would be written, change nothing |
 | `--skip-mcp` | Do not add `context7`, `deepwiki`, or `sequential-thinking` |
+| `--lean-ctx` | Install lean-ctx without asking (recommended) |
+| `--no-lean-ctx` | Do not install lean-ctx |
 | `--help` | Show usage |
 
 ### Environment

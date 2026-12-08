@@ -9,13 +9,16 @@
  *   3. installs config/opencode.providers.jsonc as
  *      ~/.config/opencode/opencode.jsonc (merged with any existing config),
  *   4. installs the remote SSH plugin, the tuned DCP config, and its agent,
- *   5. removes the legacy prune-context plugin if it is still present.
+ *   5. removes the legacy prune-context plugin if it is still present,
+ *   6. offers to install lean-ctx (recommended), a local context gateway.
  *
  * Usage:
  *   ./install.sh                 # merge with existing config, back it up
  *   ./install.sh --force         # replace opencode.jsonc with the template
  *   ./install.sh --dry-run       # show what would happen
  *   ./install.sh --skip-mcp      # do not pre-install or probe MCP servers
+ *   ./install.sh --lean-ctx      # install lean-ctx without asking (recommended)
+ *   ./install.sh --no-lean-ctx   # do not install lean-ctx
  *
  * Environment:
  *   OPENCODE_CONFIG_DIR          override ~/.config/opencode
@@ -26,6 +29,7 @@ import os from "node:os"
 import path from "node:path"
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
+import { chooseLeanCtx, installLeanCtx } from "./lean-ctx.mjs"
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const CONFIG_DIR = process.env.OPENCODE_CONFIG_DIR ?? path.join(os.homedir(), ".config", "opencode")
@@ -44,9 +48,20 @@ const flags = new Set(argv)
 const force = flags.has("--force")
 const dryRun = flags.has("--dry-run")
 const skipMcp = flags.has("--skip-mcp")
+const wantLeanCtx = flags.has("--lean-ctx")
+const skipLeanCtx = flags.has("--no-lean-ctx") || flags.has("--skip-lean-ctx")
 const help = flags.has("--help") || flags.has("-h")
 
-const KNOWN_FLAGS = new Set(["--force", "--dry-run", "--skip-mcp", "--help", "-h"])
+const KNOWN_FLAGS = new Set([
+  "--force",
+  "--dry-run",
+  "--skip-mcp",
+  "--lean-ctx",
+  "--no-lean-ctx",
+  "--skip-lean-ctx",
+  "--help",
+  "-h",
+])
 
 const color = process.stdout.isTTY && !process.env.NO_COLOR
 const paint = (code) => (text) => (color ? `\u001b[${code}m${text}\u001b[0m` : text)
@@ -469,19 +484,22 @@ async function main() {
     log(`bob-proxy installer
 
 Usage:
-  ./install.sh [--force] [--dry-run] [--skip-mcp]
+  ./install.sh [--force] [--dry-run] [--skip-mcp] [--lean-ctx | --no-lean-ctx]
 
 Options:
-  --force      Replace opencode.jsonc with the template instead of merging
-  --dry-run    Print actions without writing anything
-  --skip-mcp   Do not pre-install or probe MCP servers
-  --help       Show this help
+  --force         Replace opencode.jsonc with the template instead of merging
+  --dry-run       Print actions without writing anything
+  --skip-mcp      Do not pre-install or probe MCP servers
+  --lean-ctx      Install lean-ctx without asking (recommended)
+  --no-lean-ctx   Do not install lean-ctx
+  --help          Show this help
 
 Installs:
   ~/.config/opencode/opencode.jsonc          config + bob provider + MCP servers + DCP
   ~/.config/opencode/plugins/remote.ts       remote SSH plugin
   ~/.config/opencode/dcp.jsonc               tuned dynamic context pruning config
   ~/.config/opencode/agent/remote.md         remote SSH agent
+  lean-ctx (recommended)                     context gateway + ctx_* MCP tools
 
 Environment:
   OPENCODE_CONFIG_DIR                      override ~/.config/opencode`)
@@ -493,6 +511,10 @@ Environment:
     throw new Error(`unknown option(s): ${unknown.join(", ")} (try --help)`)
   }
 
+  if (wantLeanCtx && skipLeanCtx) {
+    throw new Error("choose either --lean-ctx or --no-lean-ctx, not both")
+  }
+
   log("bob-proxy installer")
   log(dim(`repo:   ${REPO}`))
   log(dim(`config: ${CONFIG_DIR}`))
@@ -501,6 +523,14 @@ Environment:
   checkOpencode()
 
   const template = readJsonc(TEMPLATE)
+
+  log()
+  const withLeanCtx = await chooseLeanCtx({
+    install: wantLeanCtx,
+    skip: skipLeanCtx,
+    dryRun,
+    info,
+  })
 
   log()
   if (skipMcp) {
@@ -517,6 +547,11 @@ Environment:
   installFile(DCP_CONFIG_SRC, DCP_CONFIG_DEST, "dynamic context pruning config")
   installFile(AGENT_SRC, AGENT_DEST, "remote SSH agent")
   removeLegacyPrune()
+
+  log()
+  if (withLeanCtx) {
+    await installLeanCtx({ agent: "opencode", dryRun, ok, warn, info })
+  }
 
   log()
   ok("installation complete")

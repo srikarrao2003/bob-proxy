@@ -6,8 +6,9 @@
 #   ./install-claude.sh
 #
 # It configures Claude Code's Anthropic endpoint (bob-serve), MCP servers,
-# permissions, and the remote SSH workflow. Existing configuration is backed up
-# and merged, never silently discarded.
+# permissions, and the remote SSH workflow. It also offers to install lean-ctx
+# (recommended). Existing configuration is backed up and merged, never silently
+# discarded.
 
 set -euo pipefail
 

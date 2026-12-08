@@ -20,6 +20,7 @@ That single command prepares everything described below. It is safe to re-run.
 | Installs pruning config | Copies the tuned `config/dcp.jsonc` to `~/.config/opencode/dcp.jsonc` |
 | Removes legacy plugin | Backs up and removes `~/.config/opencode/plugins/prune-context.ts` if present |
 | Installs agent | Copies `config/agent/remote.md` to `~/.config/opencode/agent/` |
+| Installs lean-ctx | *(recommended)* offers to install lean-ctx and configure its MCP server and rules for OpenCode |
 
 Existing config is backed up to `opencode.jsonc.bak-bob-<timestamp>` before it is
 merged. Keys the installer manages (the `bob` provider, the bundled MCP servers,
@@ -34,6 +35,8 @@ plugins are unioned.
 | `--force` | Replace `opencode.jsonc` with the template instead of merging |
 | `--dry-run` | Print the actions without writing anything |
 | `--skip-mcp` | Do not pre-install or probe MCP servers |
+| `--lean-ctx` | Install lean-ctx without asking (recommended) |
+| `--no-lean-ctx` | Do not install lean-ctx |
 | `--help` | Show usage |
 
 Set `OPENCODE_CONFIG_DIR` to target a different config directory:
@@ -41,6 +44,22 @@ Set `OPENCODE_CONFIG_DIR` to target a different config directory:
 ```bash
 OPENCODE_CONFIG_DIR="$HOME/.config/opencode-test" ./install.sh
 ```
+
+### lean-ctx (recommended)
+
+The installer asks whether to install [lean-ctx](https://github.com/yvgude/lean-ctx),
+a local context gateway. The prompt defaults to **yes**; answer `n` or pass
+`--no-lean-ctx` to skip it. Non-interactive runs install it (the recommended
+default) unless `--no-lean-ctx` is given. It
+installs the lean-ctx binary with the upstream installer (SHA-256 verified to
+`~/.local/bin`; the upstream script also adds lean-ctx's shell aliases) and runs
+`lean-ctx init --agent opencode`, which adds the MCP server, rules, and the
+lean-ctx skill. lean-ctx compresses tool output and adds the `ctx_*` tools for
+ranked file selection, search, and cached reads.
+
+Re-running the installer keeps an existing lean-ctx install and re-applies its
+OpenCode wiring. To remove it later, delete the `lean-ctx` entry from
+`~/.config/opencode/opencode.jsonc` and the binary at `~/.local/bin/lean-ctx`.
 
 ## 1. Start the proxy
 

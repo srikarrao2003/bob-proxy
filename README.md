@@ -48,7 +48,10 @@ The installer prepares everything in one pass:
   OpenCode `plugins` list and installs a tuned `config/dcp.jsonc` to
   `~/.config/opencode/dcp.jsonc`,
 - removes the previous local `prune-context.ts` plugin if it is still installed,
-- installs the remote SSH agent (`config/agent/remote.md`) to `~/.config/opencode/agent/`.
+- installs the remote SSH agent (`config/agent/remote.md`) to `~/.config/opencode/agent/`,
+- offers to install [lean-ctx](https://github.com/yvgude/lean-ctx) (recommended,
+  asked interactively): a local context gateway that compresses tool output and
+  adds the `ctx_*` MCP tools.
 
 Useful flags:
 
@@ -57,6 +60,8 @@ Useful flags:
 | `--force` | Replace `opencode.jsonc` with the template instead of merging |
 | `--dry-run` | Show what would be written, change nothing |
 | `--skip-mcp` | Do not pre-install or probe MCP servers |
+| `--lean-ctx` | Install lean-ctx without asking (recommended) |
+| `--no-lean-ctx` | Do not install lean-ctx |
 
 Set `OPENCODE_CONFIG_DIR` to install into a different config directory.
 
@@ -108,8 +113,11 @@ cd bob-proxy
 The installer writes `~/.claude/settings.json` (endpoint, token, model aliases,
 starting permission mode, permissions, hooks), registers the MCP servers in
 `~/.claude.json`, and installs the remote-SSH MCP server and hooks to
-`~/.claude/bob-proxy/`. Sessions start in accept edits mode because auto mode's
-classifier runs at Anthropic and cannot reach a Bob-backed proxy; see
+`~/.claude/bob-proxy/`. It also offers to install
+[lean-ctx](https://github.com/yvgude/lean-ctx) (recommended): its context gateway
+and `ctx_*` MCP tools work in Claude Code too. Sessions start in accept edits
+mode because auto mode's classifier runs at Anthropic and cannot reach a
+Bob-backed proxy; see
 [`docs/claude-code.md`](docs/claude-code.md#permission-mode). Then start the
 proxy as usual and launch Claude Code:
 

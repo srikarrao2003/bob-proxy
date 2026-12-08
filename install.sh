@@ -7,8 +7,8 @@
 #
 # It installs the OpenCode config (Bob provider + MCP servers + DCP), the
 # remote SSH plugin, the tuned dynamic context pruning config, and the remote
-# SSH agent. Existing configuration is backed up and merged, never silently
-# discarded.
+# SSH agent. It also offers to install lean-ctx (recommended). Existing
+# configuration is backed up and merged, never silently discarded.
 
 set -euo pipefail
 
