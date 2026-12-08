@@ -22,7 +22,7 @@ The same proxy process still serves OpenCode on `/v1/chat/completions`.
 |---|---|---|
 | Bob as the model | `/v1/messages` ↔ `/v1/chat/completions` translation | bob-serve |
 | `context7`, `deepwiki`, `sequential-thinking` MCP servers | user-scope `mcpServers` in `~/.claude.json` | `install-claude.sh` |
-| Permission rules | `permissions.allow/ask/deny` in `~/.claude/settings.json` | `install-claude.sh` |
+| Permission rules and starting mode | `permissions.defaultMode` + `permissions.allow/ask/deny` in `~/.claude/settings.json` | `install-claude.sh` |
 | Remote SSH plugin + agent | `bob-remote-ssh` MCP server + `PreToolUse` / `UserPromptSubmit` hooks | `install-claude.sh` |
 | Token usage and credits | same `~/.local/state/bob-proxy/usage.jsonl` | bob-serve |
 | DCP context pruning | **not available** (excluded) | — |
@@ -72,6 +72,7 @@ servers, and permissions are preserved.
 | `BOB_PROXY_KEY` | `local` | Bearer token Claude Code sends |
 | `BOB_ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Model name Claude Code sees |
 | `BOB_PROXY_MODEL` | `premium` | Bob model id the proxy targets |
+| `CLAUDE_PERMISSION_MODE` | `acceptEdits` | Starting permission mode written to `permissions.defaultMode` |
 | `BOB_STATE_DIR` | `~/.local/state/bob-proxy` | Remote-SSH state file |
 
 ```bash
@@ -111,6 +112,45 @@ claude mcp list        # context7, deepwiki, sequential-thinking, bob-remote-ssh
 
 Inside Claude Code, `/status` shows the active base URL and credential source,
 and `/mcp` lists the connected servers.
+
+## Permission mode
+
+Claude Code v2.1.283+ starts interactive sessions in **auto mode**, where a
+server-side classifier reviews each action. With `ANTHROPIC_BASE_URL` pointing at
+a gateway, that review rides along in the model request (the `anthropic-beta`
+header plus a `safeguards` body field) and the verdicts return in
+`safeguard_results`. `bob-serve` translates the request to Bob's OpenAI endpoint,
+so the review field is dropped and Bob cannot return verdicts. Claude Code then
+needs your approval for every action it would have checked:
+
+```text
+Auto mode can't check actions in this session
+```
+
+The classifier is an Anthropic model, so passing the fields through would not
+help a Bob-backed proxy. The installer sets a starting mode without a classifier
+instead:
+
+```json
+{
+  "permissions": {
+    "defaultMode": "acceptEdits"
+  }
+}
+```
+
+Sessions start in accept edits mode: file edits and `mkdir`, `touch`, `rm`,
+`rmdir`, `mv`, `cp`, and `sed` inside the working directories run without prompts
+or a safety check. Review changes with `git diff` rather than per-action prompts.
+
+- Your own `permissions.defaultMode` is left alone; `--force` replaces it.
+- Another starting mode: `CLAUDE_PERMISSION_MODE=default ./install-claude.sh`
+  (manual mode, config value `default`).
+- `CLAUDE_CODE_AUTO_MODE_SERVER=0` makes Claude Code use its own classifier
+  requests through the proxy, but Bob does not reliably produce the verdicts.
+
+Auto mode works only without the proxy: unset `ANTHROPIC_BASE_URL` and sign in to
+Anthropic directly.
 
 ## Model mapping
 

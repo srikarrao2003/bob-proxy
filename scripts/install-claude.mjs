@@ -23,6 +23,7 @@
  *   BOB_PROXY_KEY                       default "local"
  *   BOB_ANTHROPIC_MODEL                 default "claude-sonnet-4-6"
  *   BOB_PROXY_MODEL                     default "premium"
+ *   CLAUDE_PERMISSION_MODE              default "acceptEdits"
  *   BOB_STATE_DIR                       default ~/.local/state/bob-proxy
  */
 
@@ -50,6 +51,9 @@ const LOCAL_KEY = process.env.BOB_PROXY_KEY ?? "local"
 // warning; bob-serve maps it to the real Bob model.
 const CLAUDE_MODEL = process.env.BOB_ANTHROPIC_MODEL ?? "claude-sonnet-4-6"
 const BOB_MODEL = process.env.BOB_PROXY_MODEL ?? "premium"
+// Auto mode's classifier runs server-side at Anthropic and a Bob-backed proxy
+// cannot return its verdicts, so sessions start in acceptEdits (no classifier).
+const PERMISSION_MODE = process.env.CLAUDE_PERMISSION_MODE ?? "acceptEdits"
 
 const argv = process.argv.slice(2)
 const flags = new Set(argv)
@@ -80,6 +84,7 @@ const RUNTIME_FILES = [
 ]
 
 const PERMISSIONS = {
+  defaultMode: PERMISSION_MODE,
   allow: [
     "Read",
     "Glob",
@@ -176,12 +181,15 @@ function mergeHooks(existing = {}, incoming = {}) {
 function mergePermissions(existing = {}, incoming = {}) {
   if (force) return incoming
 
-  return {
+  const merged = {
     ...existing,
     allow: dedupe([...(existing.allow ?? []), ...(incoming.allow ?? [])]),
     ask: dedupe([...(existing.ask ?? []), ...(incoming.ask ?? [])]),
     deny: dedupe([...(existing.deny ?? []), ...(incoming.deny ?? [])]),
   }
+  // Set the starting mode only when the user has not chosen one.
+  if (!merged.defaultMode && incoming.defaultMode) merged.defaultMode = incoming.defaultMode
+  return merged
 }
 
 function installSettings() {
@@ -357,6 +365,7 @@ Environment:
   BOB_PROXY_KEY                  default "local"
   BOB_ANTHROPIC_MODEL            name Claude Code sends, default claude-sonnet-4-6
   BOB_PROXY_MODEL                Bob model id to show, default premium
+  CLAUDE_PERMISSION_MODE         starting permission mode, default acceptEdits
 
 DCP is not installed: Claude Code has no equivalent dynamic-context plugin.`)
     return
@@ -372,6 +381,7 @@ DCP is not installed: Claude Code has no equivalent dynamic-context plugin.`)
   log(dim(`claude:   ${CLAUDE_DIR}`))
   log(dim(`base url: ${BASE_URL}`))
   log(dim(`model:    ${CLAUDE_MODEL}  ->  bob:${BOB_MODEL}`))
+  log(dim(`mode:     ${PERMISSION_MODE}`))
   log()
 
   checkClaude()

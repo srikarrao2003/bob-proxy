@@ -106,8 +106,11 @@ cd bob-proxy
 ```
 
 The installer writes `~/.claude/settings.json` (endpoint, token, model aliases,
-permissions, hooks), registers the MCP servers in `~/.claude.json`, and installs
-the remote-SSH MCP server and hooks to `~/.claude/bob-proxy/`. Then start the
+starting permission mode, permissions, hooks), registers the MCP servers in
+`~/.claude.json`, and installs the remote-SSH MCP server and hooks to
+`~/.claude/bob-proxy/`. Sessions start in accept edits mode because auto mode's
+classifier runs at Anthropic and cannot reach a Bob-backed proxy; see
+[`docs/claude-code.md`](docs/claude-code.md#permission-mode). Then start the
 proxy as usual and launch Claude Code:
 
 ```bash
