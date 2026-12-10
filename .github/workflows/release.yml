@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Fail early if the tag and package.json disagree.
+      - name: Verify tag matches package version
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "${expected}" != "${GITHUB_REF_NAME}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match package version ${expected}" >&2
+            exit 1
+          fi
+
+      - name: Build tarball
+        run: |
+          npm pack
+          # Stable asset name so .../releases/latest/download/bob-proxy.tgz
+          # always points at the newest release.
+          cp bob-proxy-*.tgz bob-proxy.tgz
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            bob-proxy-*.tgz bob-proxy.tgz \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes

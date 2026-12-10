@@ -1,17 +1,46 @@
 {
   "name": "bob-proxy",
-  "version": "2.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Minimal OpenAI-compatible proxy that lets OpenCode use IBM Bob as its model",
+  "description": "Minimal OpenAI-compatible proxy that lets OpenCode and Claude Code use IBM Bob as their model",
+  "license": "MIT",
   "engines": {
     "node": ">=20"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/srikarrao2003/bob-proxy.git"
+  },
+  "homepage": "https://github.com/srikarrao2003/bob-proxy#readme",
+  "bugs": {
+    "url": "https://github.com/srikarrao2003/bob-proxy/issues"
+  },
+  "bin": {
+    "bob-proxy": "./bob-proxy.mjs"
+  },
+  "files": [
+    "bob-proxy.mjs",
+    "src/",
+    "scripts/",
+    "claude/",
+    "config/",
+    "plugins/",
+    "docs/",
+    "install.sh",
+    "install-claude.sh",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "start": "node src/bob-serve.mjs",
-    "setup": "node scripts/install.mjs",
-    "setup:claude": "node scripts/install-claude.mjs",
+    "start": "node bob-proxy.mjs run",
+    "stop": "node bob-proxy.mjs stop",
+    "status": "node bob-proxy.mjs status",
+    "check": "node bob-proxy.mjs check",
+    "setup": "node bob-proxy.mjs install opencode",
+    "setup:claude": "node bob-proxy.mjs install claude",
     "smoke": "node scripts/smoke.mjs",
-    "usage": "node scripts/usage.mjs"
+    "usage": "node scripts/usage.mjs",
+    "pack": "npm pack"
   }
 }

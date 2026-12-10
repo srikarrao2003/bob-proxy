@@ -63,20 +63,27 @@ OpenCode wiring. To remove it later, delete the `lean-ctx` entry from
 
 ## 1. Start the proxy
 
-The installer configures OpenCode; the proxy still has to run.
+The installer configures OpenCode; the proxy still has to run. The `bob-proxy`
+CLI starts it in the background and returns to your shell:
 
 ```bash
 cd /path/to/bob-proxy
-export BOB_API_KEY="..."         # your existing Bob API key (same as bob shell uses)
-export BOB_PROXY_KEY="local"     # any value; OpenCode sends it as a dummy bearer
-npm start
+npm link                          # once: creates the `bob-proxy` command
+export BOB_API_KEY="..."          # your existing Bob API key (same as bob shell uses)
+export BOB_PROXY_KEY="local"      # any value; OpenCode sends it as a dummy bearer
+bob-proxy start
 ```
+
+Without `npm link`, use `node bob-proxy.mjs start` or run `npm start` in the
+foreground. `bob-proxy status` shows whether it is running and
+`bob-proxy logs -f` follows its log.
 
 You should see:
 
 ```
-[bob] profile IBM Internal (37f54b01-2dec-4737-bf93-c094a5f95e7c) team=019ddffb-8c71-79f6-bd0a-feb1a597b638
-[bob] listening on http://127.0.0.1:8787
+starting bob-proxy on http://127.0.0.1:8787 (pid 12345)
+bob-proxy is running on http://127.0.0.1:8787
+log:   /Users/you/.local/state/bob-proxy/bob-proxy.log
 ```
 
 The proxy must be running before OpenCode can use `bob/premium`.
@@ -102,7 +109,7 @@ running, `/reload` is enough; no restart is required.
 
 ```bash
 opencode models | grep bob     # bob/premium
-npm run smoke
+bob-proxy check                # health, models, completion, tool call
 ```
 
 Expected: `health`, `models`, `text completion`, `tool call` all `ok`.
@@ -152,8 +159,8 @@ The proxy records per-request token usage and Bob credits to:
 
 | Command | What you see |
 |---|---|
-| `npm run usage` | All sessions, totals table |
-| `npm run usage ses_...` | One session, request-by-request |
+| `bob-proxy usage` | All sessions, totals table |
+| `bob-proxy usage ses_...` | One session, request-by-request |
 | `opencode stats --days 1 --models --cost --json` | Real cost for `bob/premium` |
 | `opencode session export <id>` | OpenCode's native session export (tokens + cost) |
 

@@ -41,6 +41,7 @@ The same proxy process still serves OpenCode on `/v1/chat/completions`.
 ```bash
 cd /path/to/bob-proxy
 ./install-claude.sh
+# or, once the CLI is linked: bob-proxy install claude
 ```
 
 What it writes:
@@ -94,10 +95,14 @@ Start the proxy (it must be running before Claude Code sends a request):
 
 ```bash
 cd /path/to/bob-proxy
+npm link                        # once: creates the `bob-proxy` command
 export BOB_API_KEY="..."        # same key Bob Shell uses
 export BOB_PROXY_KEY="local"    # must match ANTHROPIC_AUTH_TOKEN
-npm start
+bob-proxy start
 ```
+
+Use `bob-proxy status` to confirm it is up, `bob-proxy logs -f` to follow the log,
+and `bob-proxy stop` to shut it down.
 
 Then use Claude Code normally:
 
@@ -114,7 +119,7 @@ already open** so it reloads `settings.json`.
 ### Verify
 
 ```bash
-npm run smoke          # tests /v1/messages text, tool_use, and streaming
+bob-proxy check        # tests /v1/messages text, tool_use, and streaming
 claude mcp list        # context7, deepwiki, sequential-thinking, bob-remote-ssh
 ```
 
@@ -218,8 +223,8 @@ files; the local file tools are intentionally denied.
 The proxy records one line per model call with Bob's token counts and credits:
 
 ```bash
-npm run usage
-npm run usage -- --json
+bob-proxy usage
+bob-proxy usage --json
 curl -s localhost:8787/usage
 ```
 

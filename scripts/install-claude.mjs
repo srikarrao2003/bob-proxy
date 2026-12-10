@@ -361,7 +361,8 @@ async function main() {
     log(`bob-proxy Claude Code installer
 
 Usage:
-  ./install-claude.sh [--force] [--dry-run] [--skip-mcp] [--lean-ctx | --no-lean-ctx]
+  bob-proxy install claude [options]
+  ./install-claude.sh [options]
 
 Options:
   --force         Replace managed settings keys instead of merging into them
@@ -443,7 +444,7 @@ DCP is not installed: Claude Code has no equivalent dynamic-context plugin.`)
   log("Next steps:")
   log('  export BOB_API_KEY="..."        # same key Bob Shell uses')
   log(`  export BOB_PROXY_KEY="${LOCAL_KEY}"    # must match ANTHROPIC_AUTH_TOKEN`)
-  log("  npm start                       # from bob-proxy")
+  log("  bob-proxy start                 # or: npm start (foreground)")
   log()
   log("  claude                          # a new session talks to Bob")
   log("  claude mcp list                 # context7, deepwiki, sequential-thinking, bob-remote-ssh")

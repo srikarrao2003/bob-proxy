@@ -28,13 +28,68 @@ what a session cost.
 | `BOB_API_KEY` | already used by Bob Shell (`bob_prod_…`) |
 | OpenCode | v2.x |
 
+## Get the CLI
+
+After cloning, link the package once so the `bob-proxy` command is on your PATH:
+
+```bash
+git clone <repo> bob-proxy
+cd bob-proxy
+npm link
+bob-proxy --version
+```
+
+That is all the "installation" the CLI needs: the repo has no runtime
+dependencies, and `npm link` just symlinks `bob-proxy.mjs` into your global npm
+`bin` directory (shown by `npm config get prefix`). If the link step needs
+elevated permissions, fix your npm prefix rather than using `sudo`; nvm and
+Homebrew prefixes usually work as-is.
+
+If you would rather not install anything globally, every command also works
+through the repo:
+
+```bash
+node bob-proxy.mjs start       # or
+npm start                      # foreground proxy
+npm run status | stop | check
+```
+
+You only need to link once. Re-run `npm link` after moving the repo.
+
+## Install from a release (no clone)
+
+Each tagged release ships a prebuilt npm tarball containing the CLI, the
+installers, and the config templates. Install it globally:
+
+```bash
+npm install -g https://github.com/srikarrao2003/bob-proxy/releases/latest/download/bob-proxy.tgz
+bob-proxy --version
+```
+
+Pin a specific version instead of "latest":
+
+```bash
+npm install -g https://github.com/srikarrao2003/bob-proxy/releases/download/v1.0.0/bob-proxy-1.0.0.tgz
+```
+
+Then configure a client and start the proxy as usual:
+
+```bash
+bob-proxy install opencode      # or: bob-proxy install claude
+bob-proxy start
+```
+
+Upgrade by re-running the same `npm install -g <url>` with the newer release.
+The package installs under `$(npm config get prefix)` and is removed with
+`npm uninstall -g bob-proxy`.
+
 ## Install (one command)
 
 Run this right after installing OpenCode:
 
 ```bash
-cd bob-proxy
-./install.sh
+bob-proxy install opencode
+# equivalent: ./install.sh
 ```
 
 The installer prepares everything in one pass:
@@ -67,12 +122,37 @@ Set `OPENCODE_CONFIG_DIR` to install into a different config directory.
 
 ## Run
 
+With the CLI linked (see [Get the CLI](#get-the-cli)), start the proxy in the
+background:
+
 ```bash
-cd bob-proxy
 export BOB_API_KEY="..."        # same key Bob Shell uses
 export BOB_PROXY_KEY="local"    # any value; OpenCode sends it as a dummy bearer
-npm start
+bob-proxy start
 ```
+
+`start` detaches from your shell, so you can keep using the terminal. It prints
+the URL and writes logs to `~/.local/state/bob-proxy/bob-proxy.log`.
+
+### Commands
+
+| Command | Behaviour |
+|---|---|
+| `bob-proxy start` | Start the proxy in the background |
+| `bob-proxy stop` | Stop the background proxy |
+| `bob-proxy restart` | Restart the background proxy |
+| `bob-proxy status` | Show whether it is running, plus gateway, profile and models |
+| `bob-proxy logs [-f]` | Print (or follow with `-f`) the proxy log |
+| `bob-proxy check` | Smoke-test the running proxy (same checks as `npm run smoke`) |
+| `bob-proxy run` | Run in the foreground (same as `npm start`) |
+| `bob-proxy install opencode` | Install the OpenCode config (same as `./install.sh`) |
+| `bob-proxy install claude` | Install the Claude Code config (same as `./install-claude.sh`) |
+| `bob-proxy usage [session] [--json]` | Show recorded token usage |
+| `bob-proxy --version` / `--help` | Version / usage |
+
+Without `npm link`, `node bob-proxy.mjs <command>` works the same way, and the
+`npm run` aliases (`npm start`, `npm run stop`, `npm run status`, `npm run check`)
+delegate to it.
 
 The proxy starts on `http://127.0.0.1:8787` and calls `/admin/v1/profile` once to
 pick up your Bob instance and team, then forwards every model call upstream.
@@ -108,6 +188,7 @@ with the same supporting features:
 ```bash
 cd bob-proxy
 ./install-claude.sh
+# or, once the CLI is linked: bob-proxy install claude
 ```
 
 The installer writes `~/.claude/settings.json` (endpoint, token, model aliases,
@@ -124,7 +205,7 @@ proxy as usual and launch Claude Code:
 ```bash
 export BOB_API_KEY="..."
 export BOB_PROXY_KEY="local"
-npm start
+bob-proxy start
 
 claude
 ```
@@ -152,8 +233,10 @@ agent file wires the phrases `ssh <host>` and `local` to those tools.
 
 ## Verify
 
+With the proxy running:
+
 ```bash
-npm run smoke
+bob-proxy check        # or: npm run smoke
 ```
 
 Checks `/health`, `/v1/models`, a text completion, and a native tool call.
@@ -174,9 +257,9 @@ export` and `stats --cost` show a real dollar amount instead of `0`.
 |---|---|
 | One session, as OpenCode sees it | `opencode session export <session-id>` → `info.tokens`, `info.cost` |
 | Live tokens/context in the TUI | the session status footer |
-| All sessions, as Bob billed them | `npm run usage` |
-| One session, request by request | `npm run usage ses_…` |
-| JSON | `npm run usage -- --json` |
+| All sessions, as Bob billed them | `bob-proxy usage` |
+| One session, request by request | `bob-proxy usage ses_…` |
+| JSON | `bob-proxy usage --json` |
 | From the running proxy | `curl -s localhost:8787/usage` (`?session=ses_…` for one) |
 
 The proxy appends one JSON line per model call to
@@ -193,7 +276,7 @@ ses_deedf401bffekyGk05FrdzX5ed premium     3       3     4210     6739      91 $
 ses_def9b1021ffexQwErTyUiOpAs premium     8      22    51200    30716     840 $0.165556  11/25 10:52
 ```
 
-Use `npm run usage ses_…` to see every request in one session.
+Use `bob-proxy usage ses_…` to see every request in one session.
 
 ## Reducing repeated context
 
@@ -259,11 +342,69 @@ Two OpenAI-compatible extras that Bob rejects (`tools[].function.strict` and
 
 If you use a different region, set `BOB_GATEWAY_URL`.
 
+## Releasing (maintainers)
+
+Releases are cut from version tags. The workflow in
+[`.github/workflows/release.yml`](.github/workflows/release.yml) checks that the
+tag matches `package.json`, runs `npm pack`, and attaches the tarball to the
+GitHub release:
+
+```bash
+npm version patch          # or minor / major — commits and tags vX.Y.Z
+git push --follow-tags
+```
+
+Tag `v1.0.0` publishes `bob-proxy-1.0.0.tgz` plus a stable `bob-proxy.tgz`
+asset, which is what the "latest" install URL above resolves to.
+`src/bob-serve.mjs` reads its version from `package.json`, so there is no second
+place to update. To inspect the tarball locally before tagging, run
+`npm pack --dry-run`.
+
+Publishing to the npm registry is optional and not required for the tarball
+install: remove `"private": true` from `package.json` (and scope or rename the
+package if `bob-proxy` is taken), then `npm publish` after tagging.
+
+## Uninstall
+
+Stop the proxy and remove the `bob-proxy` command:
+
+```bash
+bob-proxy stop
+npm unlink -g bob-proxy        # older npm: npm rm -g bob-proxy
+command -v bob-proxy || echo "bob-proxy removed from PATH"
+```
+
+Re-link at any time from the repo:
+
+```bash
+cd /path/to/bob-proxy
+npm link
+bob-proxy --version
+```
+
+`npm link` itself only creates the global symlink; it does not remove config,
+state, or credentials. To remove the client wiring as well:
+
+```bash
+# OpenCode: restore the newest backup, then remove the extra files
+ls ~/.config/opencode/opencode.jsonc.bak-bob-*
+# cp ~/.config/opencode/opencode.jsonc.bak-bob-<ts> ~/.config/opencode/opencode.jsonc
+rm -f ~/.config/opencode/plugins/remote.ts \
+      ~/.config/opencode/dcp.jsonc \
+      ~/.config/opencode/agent/remote.md
+
+# Claude Code: see docs/claude-code.md#uninstall
+rm -rf ~/.claude/bob-proxy
+
+# State (usage records, pid, log) — remove only if you want a clean slate
+rm -rf ~/.local/state/bob-proxy
+```
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
-| `BOB_API_KEY is not set` | export it before `npm start` |
+| `BOB_API_KEY is not set` | export it before `bob-proxy start` |
 | `profile 403` | API key is not a Bob key, or the account has no instance |
 | `model/info 403` | instance/team headers were not resolved; check the startup log |
 | Provider shows no models | `BOB_PROXY_KEY` is not exported, or the base URL/port is wrong |

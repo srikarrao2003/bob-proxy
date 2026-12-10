@@ -484,7 +484,8 @@ async function main() {
     log(`bob-proxy installer
 
 Usage:
-  ./install.sh [--force] [--dry-run] [--skip-mcp] [--lean-ctx | --no-lean-ctx]
+  bob-proxy install opencode [options]
+  ./install.sh [options]
 
 Options:
   --force         Replace opencode.jsonc with the template instead of merging
@@ -559,7 +560,8 @@ Environment:
   log("Next steps:")
   log('  export BOB_API_KEY="..."        # same key Bob Shell uses')
   log('  export BOB_PROXY_KEY="local"    # any value; OpenCode sends it as a bearer')
-  log("  npm start                       # from bob-proxy")
+  log("  bob-proxy start                 # or: npm start (foreground)")
+  log("  bob-proxy status                # is it running?")
   log("  opencode models | grep bob      # should show bob/premium")
   log()
   log(dim("OpenCode reloads config automatically. Run /reload if it was already open."))

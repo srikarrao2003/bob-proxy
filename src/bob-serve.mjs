@@ -20,6 +20,7 @@
  */
 
 import http from "node:http"
+import fs from "node:fs"
 import { Readable } from "node:stream"
 import { once } from "node:events"
 import { USAGE_FILE, readUsage, recordUsage, summarize } from "./usage.mjs"
@@ -31,7 +32,9 @@ import {
   OpenAISseParser,
 } from "./anthropic.mjs"
 
-const VERSION = "2.1.0"
+const VERSION = JSON.parse(
+  fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+).version
 
 const HOST = process.env.BOB_PROXY_HOST ?? "127.0.0.1"
 const PORT = Number(process.env.BOB_PROXY_PORT ?? "8787")
