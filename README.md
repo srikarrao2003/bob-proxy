@@ -28,38 +28,37 @@ what a session cost.
 | `BOB_API_KEY` | already used by Bob Shell (`bob_prod_…`) |
 | OpenCode | v2.x |
 
-## Get the CLI
+## Installation
 
-After cloning, link the package once so the `bob-proxy` command is on your PATH:
+Install globally from npm:
 
 ```bash
-git clone <repo> bob-proxy
-cd bob-proxy
-npm link
+npm install -g @srikarrao2003/bob-proxy
 bob-proxy --version
 ```
 
-That is all the "installation" the CLI needs: the repo has no runtime
-dependencies, and `npm link` just symlinks `bob-proxy.mjs` into your global npm
-`bin` directory (shown by `npm config get prefix`). If the link step needs
-elevated permissions, fix your npm prefix rather than using `sudo`; nvm and
-Homebrew prefixes usually work as-is.
-
-If you would rather not install anything globally, every command also works
-through the repo:
+This installs the latest published version. Then configure a client and start the proxy:
 
 ```bash
-node bob-proxy.mjs start       # or
-npm start                      # foreground proxy
-npm run status | stop | check
+bob-proxy install opencode      # or: bob-proxy install claude
+bob-proxy start
 ```
 
-You only need to link once. Re-run `npm link` after moving the repo.
+### Update to latest version
 
-## Install from a release (no clone)
+```bash
+npm update -g @srikarrao2003/bob-proxy
+```
 
-Each tagged release ships a prebuilt npm tarball containing the CLI, the
-installers, and the config templates. Install it globally:
+### Uninstall
+
+```bash
+npm uninstall -g @srikarrao2003/bob-proxy
+```
+
+## Alternative: Install from GitHub release
+
+Each tagged release ships a prebuilt npm tarball. Install it globally:
 
 ```bash
 npm install -g https://github.com/srikarrao2003/bob-proxy/releases/latest/download/bob-proxy.tgz
@@ -72,16 +71,27 @@ Pin a specific version instead of "latest":
 npm install -g https://github.com/srikarrao2003/bob-proxy/releases/download/v1.0.0/bob-proxy-1.0.0.tgz
 ```
 
-Then configure a client and start the proxy as usual:
+## Development: Install from source
+
+After cloning, link the package once so the `bob-proxy` command is on your PATH:
 
 ```bash
-bob-proxy install opencode      # or: bob-proxy install claude
-bob-proxy start
+git clone https://github.com/srikarrao2003/bob-proxy.git
+cd bob-proxy
+npm link
+bob-proxy --version
 ```
 
-Upgrade by re-running the same `npm install -g <url>` with the newer release.
-The package installs under `$(npm config get prefix)` and is removed with
-`npm uninstall -g bob-proxy`.
+If you would rather not install anything globally, every command also works
+through the repo:
+
+```bash
+node bob-proxy.mjs start       # or
+npm start                      # foreground proxy
+npm run status | stop | check
+```
+
+You only need to link once. Re-run `npm link` after moving the repo.
 
 ## Install (one command)
 
@@ -386,19 +396,11 @@ Stop the proxy and remove the `bob-proxy` command:
 
 ```bash
 bob-proxy stop
-npm unlink -g bob-proxy        # older npm: npm rm -g bob-proxy
+npm uninstall -g @srikarrao2003/bob-proxy
 command -v bob-proxy || echo "bob-proxy removed from PATH"
 ```
 
-Re-link at any time from the repo:
-
-```bash
-cd /path/to/bob-proxy
-npm link
-bob-proxy --version
-```
-
-`npm link` itself only creates the global symlink; it does not remove config,
+Uninstalling only removes the CLI binary; it does not remove config,
 state, or credentials. To remove the client wiring as well:
 
 ```bash

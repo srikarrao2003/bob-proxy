@@ -1,8 +1,10 @@
 {
-  "name": "bob-proxy",
+  "name": "@srikarrao2003/bob-proxy",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Minimal OpenAI-compatible proxy that lets OpenCode and Claude Code use IBM Bob as their model",
   "license": "MIT",
   "engines": {
