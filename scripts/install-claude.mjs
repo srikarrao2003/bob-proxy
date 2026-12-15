@@ -26,7 +26,7 @@
  *   BOB_PROXY_KEY                       default "local"
  *   BOB_ANTHROPIC_MODEL                 default "claude-sonnet-4-6"
  *   BOB_PROXY_MODEL                     default "premium"
- *   CLAUDE_PERMISSION_MODE              default "acceptEdits"
+ *   CLAUDE_PERMISSION_MODE              default "default"
  *   BOB_STATE_DIR                       default ~/.local/state/bob-proxy
  */
 
@@ -56,8 +56,8 @@ const LOCAL_KEY = process.env.BOB_PROXY_KEY ?? "local"
 const CLAUDE_MODEL = process.env.BOB_ANTHROPIC_MODEL ?? "claude-sonnet-4-6"
 const BOB_MODEL = process.env.BOB_PROXY_MODEL ?? "premium"
 // Auto mode's classifier runs server-side at Anthropic and a Bob-backed proxy
-// cannot return its verdicts, so sessions start in acceptEdits (no classifier).
-const PERMISSION_MODE = process.env.CLAUDE_PERMISSION_MODE ?? "acceptEdits"
+// cannot return its verdicts, so sessions start in default (no classifier).
+const PERMISSION_MODE = process.env.CLAUDE_PERMISSION_MODE ?? "default"
 
 const argv = process.argv.slice(2)
 const flags = new Set(argv)
@@ -384,7 +384,7 @@ Environment:
   BOB_PROXY_KEY                  default "local"
   BOB_ANTHROPIC_MODEL            name Claude Code sends, default claude-sonnet-4-6
   BOB_PROXY_MODEL                Bob model id to show, default premium
-  CLAUDE_PERMISSION_MODE         starting permission mode, default acceptEdits
+  CLAUDE_PERMISSION_MODE         starting permission mode, default default
 
 DCP is not installed: Claude Code has no equivalent dynamic-context plugin.`)
     return
