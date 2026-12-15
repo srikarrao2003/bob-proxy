@@ -59,6 +59,70 @@ const log = (msg = "") => console.log(msg)
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/**
+ * Validate Bob API credentials by testing the /admin/v1/profile endpoint.
+ * Returns { valid: true } on success, or { valid: false, error: "..." } on failure.
+ */
+async function validateBobAuth(timeoutMs = 5000) {
+  const API_KEY = process.env.BOB_API_KEY || process.env.BOBSHELL_API_KEY || ""
+  const GATEWAY = (process.env.BOB_GATEWAY_URL ?? "https://api.us-east.bob.ibm.com").replace(/\/+$/, "")
+
+  if (!API_KEY) {
+    return { valid: false, error: "BOB_API_KEY is not set" }
+  }
+
+  try {
+    const response = await fetch(`${GATEWAY}/admin/v1/profile`, {
+      headers: {
+        authorization: `apikey ${API_KEY}`,
+        "user-agent": `bob-proxy/${VERSION}`,
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+
+    if (!response.ok) {
+      const text = await response.text().catch(() => "")
+      if (response.status === 401 || response.status === 403) {
+        return {
+          valid: false,
+          error: `Authentication failed (${response.status}). Your BOB_API_KEY may be invalid or expired.\nPlease log in to https://bob.ibm.com with your w3id and generate a new API key.`,
+        }
+      }
+      return {
+        valid: false,
+        error: `Bob API returned ${response.status}: ${text.slice(0, 200)}`,
+      }
+    }
+
+    const body = await response.json()
+    const instance = body.instances?.[0]
+    if (!instance) {
+      return {
+        valid: false,
+        error: "This account has no Bob instance. Please check your access at https://bob.ibm.com",
+      }
+    }
+
+    return {
+      valid: true,
+      instanceName: instance.instance_name,
+      instanceID: instance.instance_id,
+      teamID: instance.teams?.[0]?.id ?? null,
+    }
+  } catch (err) {
+    if (err.name === "AbortError" || err.name === "TimeoutError") {
+      return {
+        valid: false,
+        error: `Connection timeout to Bob API (${GATEWAY}). Check your network connection.`,
+      }
+    }
+    return {
+      valid: false,
+      error: `Network error: ${err.message}`,
+    }
+  }
+}
+
 /** Any HTTP response means the server is up; only network errors mean down. */
 async function probe(timeoutMs = 1500) {
   try {
@@ -156,6 +220,23 @@ async function start() {
     log("BOB_API_KEY is not set. Export it before starting the proxy.")
     return 1
   }
+
+  // Validate Bob API credentials before starting
+  log("validating Bob API credentials...")
+  const authResult = await validateBobAuth()
+  if (!authResult.valid) {
+    log()
+    log("❌ Authentication failed:")
+    log(authResult.error)
+    log()
+    return 1
+  }
+
+  log(`✓ authenticated to Bob instance: ${authResult.instanceName}`)
+  if (authResult.teamID) {
+    log(`  team: ${authResult.teamID}`)
+  }
+  log()
 
   fs.mkdirSync(STATE_DIR, { recursive: true })
   const fd = fs.openSync(LOG_FILE, "a")

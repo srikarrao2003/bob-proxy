@@ -134,6 +134,22 @@ bob-proxy start
 `start` detaches from your shell, so you can keep using the terminal. It prints
 the URL and writes logs to `~/.local/state/bob-proxy/bob-proxy.log`.
 
+**Authentication Validation**: The `start` and `restart` commands now automatically
+validate your `BOB_API_KEY` before starting the proxy. If authentication fails
+(e.g., expired key, invalid credentials, or missing w3id access), you'll see a
+clear error message. To obtain or refresh your Bob API key:
+
+1. Log in to https://bob.ibm.com with your IBM w3id credentials
+2. Navigate to your account/profile settings
+3. Generate a new API key
+4. Export it as `BOB_API_KEY` in your shell
+
+The validation checks:
+- API key is set and properly formatted
+- Key is valid and not expired
+- Your account has access to a Bob instance
+- Instance and team permissions are correct
+
 ### Commands
 
 | Command | Behaviour |
@@ -404,8 +420,11 @@ rm -rf ~/.local/state/bob-proxy
 
 | Symptom | Cause / fix |
 |---|---|
-| `BOB_API_KEY is not set` | export it before `bob-proxy start` |
+| `BOB_API_KEY is not set` | Export it before `bob-proxy start` |
+| `Authentication failed (401/403)` | Your API key is invalid or expired. Log in to https://bob.ibm.com with your w3id and generate a new API key |
+| `This account has no Bob instance` | Your IBM account doesn't have access to Bob. Request access through your IBM organization |
+| `Connection timeout to Bob API` | Check your network connection or VPN. Verify `BOB_GATEWAY_URL` if using a custom gateway |
 | `profile 403` | API key is not a Bob key, or the account has no instance |
-| `model/info 403` | instance/team headers were not resolved; check the startup log |
+| `model/info 403` | Instance/team headers were not resolved; check the startup log |
 | Provider shows no models | `BOB_PROXY_KEY` is not exported, or the base URL/port is wrong |
 | 401 from OpenCode | OpenCode's bearer must match `BOB_PROXY_KEY` when that variable is set |
