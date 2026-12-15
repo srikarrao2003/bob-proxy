@@ -32,13 +32,13 @@ jobs:
           npm pack
           # Stable asset name so .../releases/latest/download/bob-proxy.tgz
           # always points at the newest release.
-          cp bob-proxy-*.tgz bob-proxy.tgz
+          cp srikarrao2003-bob-proxy-*.tgz bob-proxy.tgz
 
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            bob-proxy-*.tgz bob-proxy.tgz \
+            srikarrao2003-bob-proxy-*.tgz bob-proxy.tgz \
             --title "${GITHUB_REF_NAME}" \
             --generate-notes
