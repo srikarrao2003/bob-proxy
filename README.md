@@ -22,7 +22,7 @@ can see what a session cost.
 
 ## Architecture
 
-![bob-proxy architecture: OpenCode and Claude Code talk to the local bob-proxy on 127.0.0.1:8787, which forwards to the IBM Bob inference API](images/bob-proxy-architecture.png)
+![bob-proxy architecture: OpenCode, Claude Code, and Pi talk to the local bob-proxy on 127.0.0.1:8787, which forwards to the IBM Bob inference API](images/bob-proxy-architecture.png)
 
 Editable vector source: [`images/bob-proxy-architecture.svg`](images/bob-proxy-architecture.svg).
 

@@ -30,7 +30,7 @@
 
   <!-- Title -->
   <text x="960" y="66" text-anchor="middle" font-size="54" font-weight="700" fill="#161616"><tspan fill="#0f62fe">bob-proxy</tspan> Architecture</text>
-  <text x="960" y="106" text-anchor="middle" font-size="22" fill="#525252">Use IBM Bob as the model provider for OpenCode and Claude Code</text>
+  <text x="960" y="106" text-anchor="middle" font-size="22" fill="#525252">Use IBM Bob as the model provider for OpenCode, Claude Code, and Pi</text>
 
   <!-- ============ LEFT: AI Coding Assistant ============ -->
   <g filter="url(#shadow)">
@@ -40,22 +40,32 @@
   <text x="280" y="192" text-anchor="middle" font-size="26" font-weight="700" fill="#001d6c">AI Coding Assistant</text>
 
   <!-- OpenCode card -->
-  <rect x="84" y="235" width="186" height="130" rx="14" fill="#f2f6fc" stroke="#c9d6ea" stroke-width="1.5"/>
-  <g transform="translate(177,278) scale(1) translate(-24,-24)" fill="none" stroke="#0f62fe" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="84" y="235" width="120" height="130" rx="14" fill="#f2f6fc" stroke="#c9d6ea" stroke-width="1.5"/>
+  <g transform="translate(144,272) scale(0.85) translate(-24,-24)" fill="none" stroke="#0f62fe" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
     <rect x="5" y="9" width="38" height="30" rx="5"/>
     <path d="M13 19 L21 25 L13 31"/>
     <path d="M25 32 H35"/>
   </g>
-  <text x="177" y="327" text-anchor="middle" font-size="22" font-weight="700" fill="#161616">OpenCode</text>
-  <text x="177" y="350" text-anchor="middle" font-size="15" fill="#525252">OpenAI format</text>
+  <text x="144" y="327" text-anchor="middle" font-size="19" font-weight="700" fill="#161616">OpenCode</text>
+  <text x="144" y="350" text-anchor="middle" font-size="14" fill="#525252">OpenAI format</text>
 
   <!-- Claude Code card -->
-  <rect x="290" y="235" width="186" height="130" rx="14" fill="#f2f6fc" stroke="#c9d6ea" stroke-width="1.5"/>
-  <g transform="translate(383,278) scale(1) translate(-24,-24)">
+  <rect x="220" y="235" width="120" height="130" rx="14" fill="#f2f6fc" stroke="#c9d6ea" stroke-width="1.5"/>
+  <g transform="translate(280,272) scale(0.85) translate(-24,-24)">
     <path d="M24 3 C25.5 17 31 22.5 45 24 C31 25.5 25.5 31 24 45 C22.5 31 17 25.5 3 24 C17 22.5 22.5 17 24 3 Z" fill="#d97757"/>
   </g>
-  <text x="383" y="327" text-anchor="middle" font-size="22" font-weight="700" fill="#161616">Claude Code</text>
-  <text x="383" y="350" text-anchor="middle" font-size="15" fill="#525252">Anthropic format</text>
+  <text x="280" y="327" text-anchor="middle" font-size="18" font-weight="700" fill="#161616">Claude Code</text>
+  <text x="280" y="350" text-anchor="middle" font-size="14" fill="#525252">Anthropic format</text>
+
+  <!-- Pi coding agent card -->
+  <rect x="356" y="235" width="120" height="130" rx="14" fill="#f2f6fc" stroke="#c9d6ea" stroke-width="1.5"/>
+  <g transform="translate(392,248) scale(0.0857143)">
+    <path fill="#f1be58" d="M560 560H420V280H560V560Z"/>
+    <path fill="#f08f88" d="M420 0V280H280V140H0V0H420Z"/>
+    <path fill="#4d9abf" d="M140 560H0V140H140V280H280V420H140V560Z"/>
+  </g>
+  <text x="416" y="327" text-anchor="middle" font-size="19" font-weight="700" fill="#161616">Pi</text>
+  <text x="416" y="350" text-anchor="middle" font-size="14" fill="#525252">OpenAI format</text>
 
   <!-- left bullets -->
   <g font-size="17" fill="#393939">
@@ -88,7 +98,7 @@
     <g transform="translate(775,360)"><circle r="11" fill="#24a148"/><path d="M-5 0 L-1.5 4 L5.5 -4" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>
     <text x="800" y="367">Claude Code: Anthropic to/from OpenAI</text>
     <g transform="translate(775,400)"><circle r="11" fill="#24a148"/><path d="M-5 0 L-1.5 4 L5.5 -4" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <text x="800" y="407">OpenCode: forwarded as-is (sanitized)</text>
+    <text x="800" y="407" font-size="17">OpenCode / Pi: forwarded as-is (sanitized)</text>
     <g transform="translate(775,440)"><circle r="11" fill="#24a148"/><path d="M-5 0 L-1.5 4 L5.5 -4" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>
     <text x="800" y="447">Streams SSE, logs tokens + credits</text>
   </g>
@@ -117,7 +127,7 @@
 
   <!-- ============ ARROWS ============ -->
   <!-- 1: client -> proxy (orange) -->
-  <text x="620" y="218" text-anchor="middle" font-size="16" font-weight="700" fill="#ba4e00">OpenCode (OpenAI)</text>
+  <text x="620" y="218" text-anchor="middle" font-size="16" font-weight="700" fill="#ba4e00">OpenCode / Pi (OpenAI)</text>
   <text x="620" y="238" text-anchor="middle" font-size="14" font-family="Menlo, Courier New, monospace" fill="#8a3800">/v1/chat/completions</text>
   <text x="620" y="302" text-anchor="middle" font-size="15" font-weight="700" fill="#ba4e00">Claude Code (Anthropic)</text>
   <text x="620" y="322" text-anchor="middle" font-size="14" font-family="Menlo, Courier New, monospace" fill="#8a3800">/v1/messages</text>
@@ -216,8 +226,8 @@
     <path d="M24 7 V29 M14 20 L24 30 L34 20"/><path d="M8 32 V40 H40 V32"/>
   </g>
   <text x="1062" y="713" font-size="21" font-weight="700" fill="#161616">Easy Setup</text>
-  <text x="994" y="764" font-size="15" fill="#525252">One command installs OpenCode</text>
-  <text x="994" y="785" font-size="15" fill="#525252">or Claude Code config + MCP</text>
+  <text x="994" y="764" font-size="15" fill="#525252">One command sets up OpenCode,</text>
+  <text x="994" y="785" font-size="15" fill="#525252">Claude Code, or Pi config + MCP</text>
 
   <!-- 5 Remote SSH -->
   <g filter="url(#softShadow)"><rect x="1276" y="662" width="280" height="140" rx="16" fill="#ffffff" stroke="#d6deea" stroke-width="1.5"/></g>
