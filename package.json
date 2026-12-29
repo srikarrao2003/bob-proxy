@@ -1,6 +1,6 @@
 {
   "name": "@srikarrao2003/bob-proxy",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "publishConfig": {
     "access": "public"
@@ -19,7 +19,7 @@
     "url": "https://github.com/srikarrao2003/bob-proxy/issues"
   },
   "bin": {
-    "bob-proxy": "./bob-proxy.mjs"
+    "bob-proxy": "bob-proxy.mjs"
   },
   "files": [
     "bob-proxy.mjs",
