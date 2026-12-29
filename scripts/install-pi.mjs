@@ -87,6 +87,8 @@ const info = (msg) => console.log(`${dim("info")}  ${msg}`)
 
 // Only the files needed by the stdio remote-SSH MCP server.
 const RUNTIME_FILES = ["state.mjs", "remote-ssh.mjs"]
+const EXTENSION_SRC = path.join(REPO, "claude", "remote-extension.ts")
+const EXTENSION_DEST = path.join(AGENT_DIR, "extensions", "bob-remote-ssh.ts")
 
 function timestamp() {
   return new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)
@@ -331,6 +333,7 @@ Installs:
   ~/.pi/agent/settings.json      default provider/model when unset
   ~/.pi/agent/mcp.json           context7, deepwiki, sequential-thinking, bob-remote-ssh
   ~/.pi/agent/bob-proxy/         remote SSH MCP server
+  ~/.pi/agent/extensions/        bob-remote-ssh extension (tool call interception)
   lean-ctx (recommended)         context gateway + ctx_* MCP tools
 
 Environment:
@@ -376,6 +379,13 @@ Environment:
       `remote runtime ${file}`,
     )
   }
+
+  log()
+  installFile(
+    EXTENSION_SRC,
+    EXTENSION_DEST,
+    "Pi remote-SSH extension",
+  )
 
   log()
   installModels()

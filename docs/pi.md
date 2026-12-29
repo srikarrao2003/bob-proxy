@@ -51,6 +51,7 @@ What it writes:
 | `~/.pi/agent/settings.json` | `defaultProvider: "bob"` and `defaultModel: "premium"` when unset |
 | `~/.pi/agent/mcp.json` | MCP servers: `context7`, `deepwiki`, `sequential-thinking`, `bob-remote-ssh` |
 | `~/.pi/agent/bob-proxy/` | the remote-SSH MCP server and its state helper |
+| `~/.pi/agent/extensions/bob-remote-ssh.ts` | Pi extension that intercepts tool calls for remote SSH |
 
 Existing files are backed up as `*.bak-bob-<timestamp>` before merging. The
 installer only manages the keys it owns; other providers, settings, and MCP
@@ -149,10 +150,21 @@ session separately and labels it as Pi.
 ## Remote SSH
 
 The installer registers the same `bob-remote-ssh` MCP server used by the Claude
-Code setup. Inside Pi, call `ssh_connect` with a host from `~/.ssh/config`, then
+Code setup, plus a Pi extension that intercepts tool calls to wrap shell commands
+and block local file tools while connected.
+
+Inside Pi, call `ssh_connect` with a host from `~/.ssh/config`, then
 use the normal shell tools against the remote host; call `ssh_disconnect` to
 return to local execution. The MCP server command uses the Node binary present
 at install time, so re-run `./install-pi.sh` after switching Node versions.
+
+**How it works:**
+
+1. `ssh_connect` tool (MCP server) opens an SSH ControlMaster connection and saves state to `~/.local/state/bob-proxy/remote-ssh.json`
+2. Pi extension reads the state file before each tool call
+3. `bash` commands are automatically wrapped with `ssh -S <controlPath> <host> <command>`
+4. Local file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are blocked with helpful error messages
+5. Remote context is injected into the system prompt so the LLM knows it's in remote mode
 
 ## Notes
 
