@@ -12,6 +12,7 @@
  *   bob-proxy run                Run the proxy in the foreground
  *   bob-proxy install opencode   Install the OpenCode config (like ./install.sh)
  *   bob-proxy install claude     Install the Claude Code config (like ./install-claude.sh)
+ *   bob-proxy install pi         Install the Pi coding agent config (like ./install-pi.sh)
  *   bob-proxy usage [args]       Show recorded token usage
  *
  *   bob-proxy --version
@@ -31,6 +32,7 @@ const USAGE = path.join(ROOT, "scripts", "usage.mjs")
 const INSTALLERS = {
   opencode: path.join(ROOT, "scripts", "install.mjs"),
   claude: path.join(ROOT, "scripts", "install-claude.mjs"),
+  pi: path.join(ROOT, "scripts", "install-pi.mjs"),
 }
 
 const PID_FILE = path.join(STATE_DIR, "bob-proxy.pid")
@@ -374,6 +376,7 @@ Commands:
   check              Smoke-test the running proxy (like 'npm run smoke')
   install opencode   Install the OpenCode config (like ./install.sh)
   install claude     Install the Claude Code config (like ./install-claude.sh)
+  install pi         Install the Pi coding agent config (like ./install-pi.sh)
   usage [args]       Show recorded token usage (session id, --json)
 
 Options:
@@ -434,7 +437,7 @@ async function main(argv) {
     case "install": {
       const target = rest[0]
       if (!target || !INSTALLERS[target]) {
-        log(`usage: bob-proxy install <opencode|claude>`)
+        log(`usage: bob-proxy install <opencode|claude|pi>`)
         return 1
       }
       return runInherit(INSTALLERS[target], rest.slice(1))

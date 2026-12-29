@@ -1,24 +1,24 @@
 # bob-proxy
 
-A tiny local proxy that lets **OpenCode** and **Claude Code** use **IBM Bob** as
-their model.
+A tiny local proxy that lets **OpenCode**, **Claude Code**, and **Pi** use
+**IBM Bob** as their model.
 
 ```
 OpenCode     ──OpenAI /v1/chat/completions──►  bob-serve  ──HTTP──►  api.us-east.bob.ibm.com/inference/v1
-Claude Code  ──Anthropic /v1/messages───────►  (127.0.0.1)            (Bob, as a plain OpenAI model)
-(tools,                                        translates Claude Code
- permissions,                                  to/from OpenAI)
+Pi           ──OpenAI /v1/chat/completions──►  (127.0.0.1)            (Bob, as a plain OpenAI model)
+Claude Code  ──Anthropic /v1/messages───────►  translates Claude Code
+(tools,                                        to/from OpenAI)
+ permissions,
  file edits)
 ```
 
-OpenCode keeps the entire agent loop: system prompt, tools, permissions, file reads,
-edits, shell. Bob only answers as a model and returns normal OpenAI `tool_calls`.
-Claude Code does the same through an Anthropic-compatible endpoint; the proxy
-translates requests, responses, streaming, and tool calls.
+OpenCode and Pi keep the entire agent loop: system prompt, tools, permissions,
+file reads, edits, shell. Bob only answers as a model and returns normal OpenAI
+`tool_calls`. Claude Code does the same through an Anthropic-compatible
+endpoint; the proxy translates requests, responses, streaming, and tool calls.
 The proxy does not rewrite prompt semantics, spawn `bob run`, or keep sessions.
-For Claude Code it translates Anthropic requests to OpenAI and back; it also
-records the token usage and credits Bob reports for each call, so you can see
-what a session cost.
+It also records the token usage and credits Bob reports for each call, so you
+can see what a session cost.
 
 ## Architecture
 
@@ -32,7 +32,9 @@ Editable vector source: [`images/bob-proxy-architecture.svg`](images/bob-proxy-a
 |---|---|
 | Node | >= 20 |
 | `BOB_API_KEY` | already used by Bob Shell (`bob_prod_…`) |
-| OpenCode | v2.x |
+| OpenCode | v2.x (optional) |
+| Claude Code | `claude --version` (optional) |
+| Pi | `pi --version` (optional) |
 
 ## Installation
 
@@ -46,7 +48,7 @@ bob-proxy --version
 This installs the latest published version. Then configure a client and start the proxy:
 
 ```bash
-bob-proxy install opencode      # or: bob-proxy install claude
+bob-proxy install opencode      # or: bob-proxy install claude / install pi
 bob-proxy start
 ```
 
@@ -179,6 +181,7 @@ The validation checks:
 | `bob-proxy run` | Run in the foreground (same as `npm start`) |
 | `bob-proxy install opencode` | Install the OpenCode config (same as `./install.sh`) |
 | `bob-proxy install claude` | Install the Claude Code config (same as `./install-claude.sh`) |
+| `bob-proxy install pi` | Install the Pi coding agent config (same as `./install-pi.sh`) |
 | `bob-proxy usage [session] [--json]` | Show recorded token usage |
 | `bob-proxy --version` / `--help` | Version / usage |
 
@@ -246,6 +249,37 @@ MCP servers, permission rules, the remote SSH workflow, and usage tracking all
 carry over. DCP is intentionally not installed: Claude Code has no equivalent
 plugin. See [`docs/claude-code.md`](docs/claude-code.md) for the feature mapping,
 model routing, remote SSH usage, verification, and uninstall steps.
+
+## Pi coding agent
+
+Pi speaks OpenAI-compatible chat completions natively, so it talks directly to
+the same `/v1/chat/completions` endpoint OpenCode uses:
+
+```bash
+cd bob-proxy
+./install-pi.sh
+# or, once the CLI is linked: bob-proxy install pi
+```
+
+The installer adds the `bob` provider (model `bob/premium`) to
+`~/.pi/agent/models.json`, sets it as Pi's default provider/model when no
+default is configured, registers the MCP servers in `~/.pi/agent/mcp.json`,
+and installs the remote-SSH MCP server to `~/.pi/agent/bob-proxy/`. It also
+offers to install [lean-ctx](https://github.com/yvgude/lean-ctx) (recommended).
+Then start the proxy as usual and launch Pi:
+
+```bash
+export BOB_API_KEY="..."
+export BOB_PROXY_KEY="local"
+bob-proxy start
+
+pi
+# or: pi --model bob/premium "explain this repo"
+```
+
+Pi sessions are recorded in the same usage log and tagged with client `pi`.
+See [`docs/pi.md`](docs/pi.md) for the generated config, flags, model routing,
+verification, and uninstall steps.
 
 ## Remote SSH plugin
 
@@ -420,6 +454,9 @@ rm -f ~/.config/opencode/plugins/remote.ts \
 # Claude Code: see docs/claude-code.md#uninstall
 rm -rf ~/.claude/bob-proxy
 
+# Pi: see docs/pi.md; restore models.json/settings.json/mcp.json backups
+rm -rf ~/.pi/agent/bob-proxy
+
 # State (usage records, pid, log) — remove only if you want a clean slate
 rm -rf ~/.local/state/bob-proxy
 ```
@@ -435,4 +472,4 @@ rm -rf ~/.local/state/bob-proxy
 | `profile 403` | API key is not a Bob key, or the account has no instance |
 | `model/info 403` | Instance/team headers were not resolved; check the startup log |
 | Provider shows no models | `BOB_PROXY_KEY` is not exported, or the base URL/port is wrong |
-| 401 from OpenCode | OpenCode's bearer must match `BOB_PROXY_KEY` when that variable is set |
+| 401 from OpenCode / Pi | the client's bearer/key must match `BOB_PROXY_KEY` when that variable is set |

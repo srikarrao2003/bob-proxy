@@ -25,6 +25,7 @@ const FALLBACK_BIN = path.join(os.homedir(), ".local", "bin", "lean-ctx")
 const AGENT_LABELS = {
   opencode: "OpenCode",
   claude: "Claude Code",
+  pi: "Pi",
 }
 
 /** Absolute path to the lean-ctx binary, or null when it is not installed. */

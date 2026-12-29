@@ -1,11 +1,11 @@
 {
   "name": "@srikarrao2003/bob-proxy",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "publishConfig": {
     "access": "public"
   },
-  "description": "Minimal OpenAI-compatible proxy that lets OpenCode and Claude Code use IBM Bob as their model",
+  "description": "Minimal OpenAI-compatible proxy that lets OpenCode, Claude Code, and Pi use IBM Bob as their model",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -31,6 +31,7 @@
     "docs/",
     "install.sh",
     "install-claude.sh",
+    "install-pi.sh",
     "README.md",
     "LICENSE"
   ],
@@ -41,6 +42,7 @@
     "check": "node bob-proxy.mjs check",
     "setup": "node bob-proxy.mjs install opencode",
     "setup:claude": "node bob-proxy.mjs install claude",
+    "setup:pi": "node bob-proxy.mjs install pi",
     "smoke": "node scripts/smoke.mjs",
     "usage": "node scripts/usage.mjs",
     "pack": "npm pack"

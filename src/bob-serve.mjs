@@ -3,18 +3,19 @@
  * bob-serve — a tiny local OpenAI-compatible proxy for IBM Bob.
  *
  *   OpenCode     ──OpenAI────►  bob-serve  ──HTTP──►  api.us-east.bob.ibm.com/inference/v1
- *   Claude Code  ──Anthropic─►  (127.0.0.1)
+ *   Pi           ──OpenAI────►  (127.0.0.1)
+ *   Claude Code  ──Anthropic─►
  *
  * The proxy does five things and nothing else:
  *   1. authenticates to Bob with BOB_API_KEY (+ instance/team headers),
- *   2. forwards /v1/chat/completions byte-for-byte (OpenCode),
+ *   2. forwards /v1/chat/completions byte-for-byte (OpenCode, Pi),
  *   3. translates /v1/messages to and from Bob (Claude Code),
  *   4. exposes /v1/models and /health,
  *   5. records the token usage and credits Bob returns for every call,
  *      keyed by the client session id, and serves it at GET /usage.
  *
- * It never spawns processes or keeps sessions. OpenCode and Claude Code own
- * their agent loops; Bob only answers as a model.
+ * It never spawns processes or keeps sessions. OpenCode, Pi, and Claude Code
+ * own their agent loops; Bob only answers as a model.
  *
  *   BOB_API_KEY=... node src/bob-serve.mjs
  */
@@ -198,7 +199,7 @@ function sanitizeRequest(body) {
  * Usage tracking
  * ------------------------------------------------------------------ */
 
-/** OpenCode identifies the session on every model call. */
+/** OpenCode, Pi, and Claude Code identify the session on model calls. */
 function sessionFromHeaders(headers) {
   const pick = (name) => {
     const value = headers[name]
@@ -209,11 +210,22 @@ function sessionFromHeaders(headers) {
       pick("x-opencode-session-id") ??
       pick("x-opencode-session") ??
       pick("x-claude-code-session-id") ??
-      pick("x-session-id"),
+      pick("x-session-id") ??
+      pick("x-session-affinity") ??
+      pick("x-client-request-id") ??
+      pick("session_id"),
     parent: pick("x-opencode-parent-session-id"),
     project: pick("x-opencode-project") ?? pick("x-claude-code-project"),
     directory: pick("x-opencode-directory") ?? pick("x-claude-code-cwd"),
   }
+}
+
+function clientFromHeaders(headers) {
+  const explicit = headers["x-bob-client"]
+  if (typeof explicit === "string" && explicit.length > 0) return explicit
+  if (headers["x-claude-code-session-id"]) return "claude"
+  if (headers["x-session-affinity"] || headers["x-client-request-id"]) return "pi"
+  return "opencode"
 }
 
 /* ------------------------------------------------------------------ *
@@ -308,7 +320,7 @@ async function forwardChat(req, res) {
   const session = sessionFromHeaders(req.headers)
   const meta = {
     ...session,
-    client: "opencode",
+    client: clientFromHeaders(req.headers),
     model: parsed?.model ?? null,
     status: upstream.status,
   }
