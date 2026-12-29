@@ -1,8 +1,9 @@
 /**
  * Pi extension for bob-remote-ssh MCP server integration.
  * 
- * Intercepts bash/shell commands while connected to remote SSH host
- * and wraps them to execute on the remote server via ControlMaster.
+ * Intercepts bash commands while connected to remote SSH host, wraps them
+ * to execute on the remote server via ControlMaster, and blocks local file
+ * tools just like the OpenCode remote plugin.
  */
 
 import { type ExtensionAPI, isToolCallEventType } from "@earendil-works/pi-coding-agent";
@@ -48,7 +49,7 @@ export default function (pi: ExtensionAPI) {
     if (LOCAL_FILE_TOOLS.has(event.toolName)) {
       return {
         block: true,
-        reason: `Tool '${event.toolName}' is disabled while connected to remote SSH host '${state.host}'. Use bash/shell commands to inspect or edit remote files.`,
+        reason: `Tool '${event.toolName}' is disabled while connected to remote SSH host '${state.host}'. Use bash commands to inspect or edit remote files.`,
         terminate: false,
       };
     }
