@@ -162,8 +162,8 @@ at install time, so re-run `./install-pi.sh` after switching Node versions.
 
 1. `ssh_connect` tool (MCP server) opens an SSH ControlMaster connection and saves state to `~/.local/state/bob-proxy/remote-ssh.json`
 2. Pi extension reads the state file before each tool call
-3. `bash` commands are automatically wrapped with `ssh -S <controlPath> <host> <command>`
-4. Local file tools (`read`, `write`, `edit`, `grep`, `find`, `ls`) are blocked with helpful error messages
+3. Shell tools (`bash`, `ctx_shell`, `shell`) are automatically wrapped with `ssh -S <controlPath> <host> <command>` (including when routed through lean-ctx)
+4. Local file tools (`read`, `write`, `edit`, `grep`, `find`, `ls` and lean-ctx `ctx_*` equivalents) are blocked with helpful error messages
 5. Remote context is injected into the system prompt so the LLM knows it's in remote mode
 
 ## Notes
