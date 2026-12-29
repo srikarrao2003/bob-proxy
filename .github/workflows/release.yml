@@ -34,10 +34,12 @@ jobs:
           # always points at the newest release.
           cp srikarrao2003-bob-proxy-*.tgz bob-proxy.tgz
 
-      - name: Create GitHub release
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Re-releasing an existing version must replace the old release/assets.
+          gh release delete "${GITHUB_REF_NAME}" --yes --cleanup-tag=false || true
           gh release create "${GITHUB_REF_NAME}" \
             srikarrao2003-bob-proxy-*.tgz bob-proxy.tgz \
             --title "${GITHUB_REF_NAME}" \
